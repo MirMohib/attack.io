@@ -35,7 +35,7 @@
     computeTransform(map) {
       const w = this.canvas.width / this.dpr;
       const h = this.canvas.height / this.dpr;
-      const pad = 28;
+      const pad = w < 520 ? 10 : 28;
       const sx = (w - pad * 2) / map.width;
       const sy = (h - pad * 2) / map.height;
       this.scale = Math.min(sx, sy);
