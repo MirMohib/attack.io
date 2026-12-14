@@ -12,11 +12,89 @@
   <script src="js/main.js" defer></script>
 </head>
 <body>
-  <div class="game-shell">
+  <!-- Window 1: Home / Title Window -->
+  <section id="view-home" class="window-view active" aria-label="Home">
+    <div class="home-card">
+      <div class="home-logo" aria-hidden="true">
+        <span class="dot blue"></span>
+        <span class="dot red"></span>
+        <span class="dot green"></span>
+        <span class="dot purple"></span>
+      </div>
+      <h1 class="home-title">State.io</h1>
+      <p class="home-sub">Minimalist real-time territory conquest</p>
+
+      <div class="home-stats">
+        <div class="stat-chip">
+          <span class="stat-label">Wins</span>
+          <strong id="stat-wins">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Difficulty</span>
+          <strong id="stat-diff-label">Normal</strong>
+        </div>
+      </div>
+
+      <div class="diff-pills" id="home-diff-choices" role="group" aria-label="Difficulty">
+        <button type="button" class="pill-choice" data-diff="easy">Easy</button>
+        <button type="button" class="pill-choice active" data-diff="normal">Normal</button>
+        <button type="button" class="pill-choice" data-diff="hard">Hard</button>
+      </div>
+
+      <div class="home-actions">
+        <button type="button" id="btn-quick-play" class="btn-primary btn-lg">Play</button>
+        <button type="button" id="btn-open-maps" class="btn-secondary btn-lg">Select Map</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Window 2: Map / Campaign Window -->
+  <section id="view-maps" class="window-view" aria-label="Select Map" hidden>
+    <div class="maps-container">
+      <header class="window-header">
+        <button type="button" id="btn-maps-back" class="icon-btn" aria-label="Back to home">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <h1>Choose Map</h1>
+        <span class="spacer"></span>
+      </header>
+
+      <div class="map-grid" id="map-grid">
+        <button type="button" class="map-card active" data-map="europe">
+          <div class="map-preview preview-europe" aria-hidden="true"></div>
+          <div class="map-card-info">
+            <strong>Europe</strong>
+            <span>18 Regions • 4 Factions</span>
+          </div>
+        </button>
+
+        <button type="button" class="map-card" data-map="usa">
+          <div class="map-preview preview-usa" aria-hidden="true"></div>
+          <div class="map-card-info">
+            <strong>USA</strong>
+            <span>16 Regions • 4 Factions</span>
+          </div>
+        </button>
+
+        <button type="button" class="map-card" data-map="random">
+          <div class="map-preview preview-random" aria-hidden="true"></div>
+          <div class="map-card-info">
+            <strong>Random World</strong>
+            <span>Procedural • 18 Regions</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Window 3: Battle Window -->
+  <section id="view-game" class="window-view game-shell" aria-label="Battle" hidden>
     <header class="hud-top">
-      <button type="button" id="btn-menu" class="icon-btn" aria-label="Open map and settings menu">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <button type="button" id="btn-back-home" class="icon-btn" aria-label="Back to map select">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </button>
 
@@ -25,9 +103,9 @@
       </div>
 
       <div class="hud-top-right">
-        <button type="button" id="btn-speed" class="pill-btn" aria-pressed="false" aria-label="Toggle 2x game speed">1x</button>
-        <button type="button" id="btn-restart" class="icon-btn" aria-label="Restart current map">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <button type="button" id="btn-speed" class="pill-btn" aria-pressed="false" aria-label="Toggle 2x speed">1x</button>
+        <button type="button" id="btn-restart" class="icon-btn" aria-label="Restart battle">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M3 3v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -37,120 +115,69 @@
 
     <main class="canvas-stage">
       <canvas id="game-canvas" aria-label="Territory conquest game board"></canvas>
-      <p id="hint-banner" class="hint-banner">Drag from your blue territories to capture neighbors. Sweep across multiple blue states to attack together.</p>
     </main>
 
     <footer class="hud-bottom">
       <div class="brand-group">
         <strong class="brand-title">State.io</strong>
-        <span id="map-badge" class="map-badge">Europe • Normal</span>
+        <span id="map-badge" class="map-badge">Europe</span>
       </div>
 
-      <div class="status-pill" aria-live="polite">
-        <span class="emblem-dot" aria-hidden="true"></span>
-        <span id="status-text">States: 0 / 0</span>
-      </div>
+      <span id="status-text" class="status-text" aria-live="polite">1 / 18</span>
 
       <div class="hud-bottom-right">
         <button type="button" id="btn-help" class="icon-btn icon-btn-dark" aria-label="How to play">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
             <path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             <circle cx="12" cy="17" r="1.2" fill="currentColor"/>
           </svg>
         </button>
-        <button type="button" id="btn-sound" class="icon-btn icon-btn-dark" aria-pressed="true" aria-label="Toggle sound effects">
-          <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <button type="button" id="btn-sound" class="icon-btn icon-btn-dark" aria-pressed="true" aria-label="Toggle sound">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor"/>
             <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
-          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor"/>
             <path d="M22 9l-6 6M16 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </button>
         <button type="button" id="btn-fullscreen" class="icon-btn icon-btn-dark" aria-label="Toggle fullscreen">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
       </div>
     </footer>
-  </div>
+  </section>
 
-  <!-- Map & Difficulty Menu Dialog -->
-  <dialog id="menu-dialog" closedby="any" aria-labelledby="menu-title">
-    <div class="dialog-header">
-      <h1 id="menu-title">Select Campaign</h1>
-      <form method="dialog">
-        <button type="submit" value="close" class="close-x" aria-label="Close menu">&times;</button>
-      </form>
-    </div>
-
-    <div class="dialog-body">
-      <section class="option-group" aria-labelledby="map-select-label">
-        <h2 id="map-select-label" class="section-label">Map</h2>
-        <div class="card-grid" id="map-choices">
-          <button type="button" class="choice-card active" data-map="europe">
-            <strong>Europe</strong>
-            <span>18 regions • 4 factions</span>
-          </button>
-          <button type="button" class="choice-card" data-map="usa">
-            <strong>USA</strong>
-            <span>16 regions • 4 factions</span>
-          </button>
-          <button type="button" class="choice-card" data-map="random">
-            <strong>Random World</strong>
-            <span>Procedural • 18 regions</span>
-          </button>
-        </div>
-      </section>
-
-      <section class="option-group" aria-labelledby="diff-select-label">
-        <h2 id="diff-select-label" class="section-label">AI Difficulty</h2>
-        <div class="pill-row" id="diff-choices">
-          <button type="button" class="seg-btn" data-diff="easy">Easy</button>
-          <button type="button" class="seg-btn active" data-diff="normal">Normal</button>
-          <button type="button" class="seg-btn" data-diff="hard">Hard</button>
-        </div>
-      </section>
-    </div>
-
-    <div class="dialog-footer">
-      <form method="dialog">
-        <button type="submit" value="cancel" class="btn-secondary">Resume</button>
-      </form>
-      <button type="button" id="btn-start-match" class="btn-primary" autofocus>Start Battle</button>
-    </div>
-  </dialog>
-
-  <!-- Victory / Defeat Dialog -->
+  <!-- Result Modal Window -->
   <dialog id="result-dialog" aria-labelledby="result-title">
     <div class="dialog-body result-body">
       <div id="result-badge" class="result-badge" aria-hidden="true">★</div>
       <h1 id="result-title">Victory!</h1>
-      <p id="result-subtitle" class="result-subtitle">You conquered every state on the map.</p>
+      <p id="result-subtitle" class="result-subtitle">You conquered every state.</p>
       <div class="result-actions">
-        <button type="button" id="btn-result-menu" class="btn-secondary">Change Map</button>
+        <button type="button" id="btn-result-maps" class="btn-secondary">Maps</button>
         <button type="button" id="btn-result-replay" class="btn-primary" autofocus>Play Again</button>
       </div>
     </div>
   </dialog>
 
-  <!-- How to Play Dialog -->
+  <!-- How to Play Modal Window -->
   <dialog id="help-dialog" closedby="any" aria-labelledby="help-title">
     <div class="dialog-header">
       <h1 id="help-title">How to Play</h1>
       <form method="dialog">
-        <button type="submit" value="close" class="close-x" aria-label="Close help">&times;</button>
+        <button type="submit" value="close" class="close-x" aria-label="Close">&times;</button>
       </form>
     </div>
     <div class="dialog-body help-list">
       <ul>
-        <li><strong>Attack / Reinforce:</strong> Click or touch a <span class="txt-blue">Blue</span> territory and drag to any neutral (gray) or enemy territory to send 50% of your troops.</li>
-        <li><strong>Multi-Attack:</strong> While dragging from one Blue territory, sweep over other Blue territories to select all of them, then release on your target.</li>
-        <li><strong>Troop Growth:</strong> Controlled territories automatically generate troops over time. Neutral territories hold steady until captured.</li>
-        <li><strong>Win:</strong> Capture all active territories on the map!</li>
+        <li><strong>Attack:</strong> Drag from a <span class="txt-blue">Blue</span> state to any gray or enemy state.</li>
+        <li><strong>Multi-Select:</strong> Sweep across multiple Blue states in one drag to attack together.</li>
+        <li><strong>Win:</strong> Capture every state on the map.</li>
       </ul>
     </div>
     <div class="dialog-footer">

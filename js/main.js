@@ -1,13 +1,25 @@
 (function (global) {
   const StateIO = global.StateIO;
 
+  const viewHome = document.getElementById('view-home');
+  const viewMaps = document.getElementById('view-maps');
+  const viewGame = document.getElementById('view-game');
+
+  const statWins = document.getElementById('stat-wins');
+  const statDiffLabel = document.getElementById('stat-diff-label');
+  const homeDiffChoices = document.getElementById('home-diff-choices');
+  const btnQuickPlay = document.getElementById('btn-quick-play');
+  const btnOpenMaps = document.getElementById('btn-open-maps');
+
+  const btnMapsBack = document.getElementById('btn-maps-back');
+  const mapGrid = document.getElementById('map-grid');
+
   const canvas = document.getElementById('game-canvas');
   const powerBar = document.getElementById('power-bar');
   const statusText = document.getElementById('status-text');
   const mapBadge = document.getElementById('map-badge');
-  const hintBanner = document.getElementById('hint-banner');
 
-  const btnMenu = document.getElementById('btn-menu');
+  const btnBackHome = document.getElementById('btn-back-home');
   const btnSpeed = document.getElementById('btn-speed');
   const btnRestart = document.getElementById('btn-restart');
   const btnHelp = document.getElementById('btn-help');
@@ -16,23 +28,18 @@
   const iconSoundOff = document.getElementById('icon-sound-off');
   const btnFullscreen = document.getElementById('btn-fullscreen');
 
-  const menuDialog = document.getElementById('menu-dialog');
   const resultDialog = document.getElementById('result-dialog');
   const helpDialog = document.getElementById('help-dialog');
-
-  const mapChoices = document.getElementById('map-choices');
-  const diffChoices = document.getElementById('diff-choices');
-  const btnStartMatch = document.getElementById('btn-start-match');
-
   const resultBadge = document.getElementById('result-badge');
   const resultTitle = document.getElementById('result-title');
   const resultSubtitle = document.getElementById('result-subtitle');
-  const btnResultMenu = document.getElementById('btn-result-menu');
+  const btnResultMaps = document.getElementById('btn-result-maps');
   const btnResultReplay = document.getElementById('btn-result-replay');
 
   let selectedMap = 'europe';
   let selectedDiff = 'normal';
-  let hasAttackedOnce = false;
+  let activeView = 'home';
+  let wins = Number(localStorage.getItem('stateio_wins') || 0);
 
   const engine = new StateIO.GameEngine(selectedMap, selectedDiff);
   const renderer = new StateIO.GameRenderer(canvas);
@@ -48,13 +55,29 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
+  function refreshHomeStats() {
+    statWins.textContent = String(wins);
+    statDiffLabel.textContent = capitalize(selectedDiff);
+  }
+
+  function showWindow(name) {
+    activeView = name;
+    viewHome.hidden = name !== 'home';
+    viewMaps.hidden = name !== 'maps';
+    viewGame.hidden = name !== 'game';
+
+    if (name === 'game') {
+      renderer.resize();
+    }
+  }
+
   function updateMapBadge() {
     mapBadge.textContent = `${engine.map.name} • ${capitalize(engine.difficulty)}`;
   }
 
   function updateHud() {
     const { total, counts } = engine.getPowerBreakdown();
-    statusText.textContent = `States: ${counts.player} / ${total}`;
+    statusText.textContent = `${counts.player} / ${total}`;
 
     const order = ['player', 'red', 'green', 'purple', 'neutral'];
     powerBar.innerHTML = '';
@@ -69,26 +92,9 @@
     }
   }
 
-  function showResult(outcome) {
-    if (outcome === 'victory') {
-      resultBadge.textContent = '★';
-      resultBadge.classList.remove('defeat');
-      resultTitle.textContent = 'Victory!';
-      resultSubtitle.textContent = `You conquered all ${engine.regions.length} states on ${engine.map.name}.`;
-    } else {
-      resultBadge.textContent = '✕';
-      resultBadge.classList.add('defeat');
-      resultTitle.textContent = 'Defeat';
-      resultSubtitle.textContent = 'Your forces were eliminated. Try another strategy!';
-    }
-    if (!resultDialog.open) {
-      resultDialog.showModal();
-    }
-  }
-
-  engine.onResult = showResult;
-
-  function startNewMatch(mapId = selectedMap, diff = selectedDiff) {
+  function startBattle(mapId = selectedMap, diff = selectedDiff) {
+    selectedMap = mapId;
+    selectedDiff = diff;
     interaction.active = false;
     interaction.selectedIds = [];
     interaction.hoverId = null;
@@ -97,11 +103,59 @@
     engine.reset(mapId, diff);
     updateMapBadge();
     updateHud();
+    showWindow('game');
   }
 
-  // Pointer input (mouse + touch)
+  engine.onResult = (outcome) => {
+    if (outcome === 'victory') {
+      wins += 1;
+      localStorage.setItem('stateio_wins', String(wins));
+      refreshHomeStats();
+      resultBadge.textContent = '★';
+      resultBadge.classList.remove('defeat');
+      resultTitle.textContent = 'Victory!';
+      resultSubtitle.textContent = `Conquered all ${engine.regions.length} states on ${engine.map.name}.`;
+    } else {
+      resultBadge.textContent = '✕';
+      resultBadge.classList.add('defeat');
+      resultTitle.textContent = 'Defeat';
+      resultSubtitle.textContent = 'Your forces were eliminated.';
+    }
+    if (!resultDialog.open) {
+      resultDialog.showModal();
+    }
+  };
+
+  // Home Window Events
+  homeDiffChoices.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill-choice');
+    if (!btn) return;
+    selectedDiff = btn.dataset.diff;
+    for (const el of homeDiffChoices.querySelectorAll('.pill-choice')) {
+      el.classList.toggle('active', el === btn);
+    }
+    refreshHomeStats();
+  });
+
+  btnQuickPlay.addEventListener('click', () => startBattle(selectedMap, selectedDiff));
+  btnOpenMaps.addEventListener('click', () => showWindow('maps'));
+
+  // Maps Window Events
+  btnMapsBack.addEventListener('click', () => showWindow('home'));
+
+  mapGrid.addEventListener('click', (e) => {
+    const card = e.target.closest('.map-card');
+    if (!card) return;
+    selectedMap = card.dataset.map;
+    for (const el of mapGrid.querySelectorAll('.map-card')) {
+      el.classList.toggle('active', el === card);
+    }
+    startBattle(selectedMap, selectedDiff);
+  });
+
+  // Battle Window Pointer Controls
   canvas.addEventListener('pointerdown', (e) => {
-    if (engine.status !== 'playing') return;
+    if (activeView !== 'game' || engine.status !== 'playing') return;
     canvas.setPointerCapture(e.pointerId);
     const [mx, my] = renderer.screenToMap(e.clientX, e.clientY);
     const region = engine.getRegionAt(mx, my);
@@ -121,7 +175,6 @@
     const region = engine.getRegionAt(mx, my);
     interaction.hoverId = region ? region.id : null;
 
-    // Sweeping over another owned player territory adds it to multi-attack selection
     if (region && region.owner === 'player' && !interaction.selectedIds.includes(region.id)) {
       interaction.selectedIds.push(region.id);
     }
@@ -131,18 +184,12 @@
     if (!interaction.active) return;
     const targetId = interaction.hoverId;
     if (targetId) {
-      let dispatched = false;
       for (const srcId of interaction.selectedIds) {
-        if (srcId !== targetId && engine.dispatchTroops(srcId, targetId)) {
-          dispatched = true;
+        if (srcId !== targetId) {
+          engine.dispatchTroops(srcId, targetId);
         }
       }
-      if (dispatched && !hasAttackedOnce) {
-        hasAttackedOnce = true;
-        hintBanner.classList.add('fade-out');
-      }
     }
-
     interaction.active = false;
     interaction.selectedIds = [];
     interaction.hoverId = null;
@@ -153,11 +200,10 @@
   canvas.addEventListener('pointerup', finishDrag);
   canvas.addEventListener('pointercancel', finishDrag);
 
-  // HUD Controls
-  btnMenu.addEventListener('click', () => menuDialog.showModal());
+  // Battle HUD Controls
+  btnBackHome.addEventListener('click', () => showWindow('home'));
+  btnRestart.addEventListener('click', () => startBattle(selectedMap, selectedDiff));
   btnHelp.addEventListener('click', () => helpDialog.showModal());
-
-  btnRestart.addEventListener('click', () => startNewMatch());
 
   btnSpeed.addEventListener('click', () => {
     engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : 1;
@@ -182,42 +228,18 @@
     }
   });
 
-  // Menu dialog choices
-  mapChoices.addEventListener('click', (e) => {
-    const card = e.target.closest('.choice-card');
-    if (!card) return;
-    selectedMap = card.dataset.map;
-    for (const el of mapChoices.querySelectorAll('.choice-card')) {
-      el.classList.toggle('active', el === card);
-    }
-  });
-
-  diffChoices.addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    selectedDiff = btn.dataset.diff;
-    for (const el of diffChoices.querySelectorAll('.seg-btn')) {
-      el.classList.toggle('active', el === btn);
-    }
-  });
-
-  btnStartMatch.addEventListener('click', () => {
-    menuDialog.close('start');
-    startNewMatch(selectedMap, selectedDiff);
-  });
-
+  // Result Dialog Controls
   btnResultReplay.addEventListener('click', () => {
     resultDialog.close('replay');
-    startNewMatch();
+    startBattle(selectedMap, selectedDiff);
   });
 
-  btnResultMenu.addEventListener('click', () => {
-    resultDialog.close('menu');
-    menuDialog.showModal();
+  btnResultMaps.addEventListener('click', () => {
+    resultDialog.close('maps');
+    showWindow('maps');
   });
 
-  // Reset dialog.returnValue on close + light-dismiss fallback for browsers lacking closedby
-  for (const dlg of [menuDialog, resultDialog, helpDialog]) {
+  for (const dlg of [resultDialog, helpDialog]) {
     dlg.addEventListener('close', () => {
       dlg.returnValue = '';
     });
@@ -239,7 +261,7 @@
     }
   }
 
-  // Main loop
+  // Main Loop
   let lastTime = performance.now();
   let hudAccum = 0;
 
@@ -247,23 +269,25 @@
     const dt = (now - lastTime) / 1000;
     lastTime = now;
 
-    if (!menuDialog.open && !helpDialog.open) {
+    if (activeView === 'game' && !helpDialog.open && !resultDialog.open) {
       engine.update(dt);
-    }
-    renderer.render(engine, interaction);
+      renderer.render(engine, interaction);
 
-    hudAccum += dt;
-    if (hudAccum >= 0.15) {
-      hudAccum = 0;
-      updateHud();
+      hudAccum += dt;
+      if (hudAccum >= 0.15) {
+        hudAccum = 0;
+        updateHud();
+      }
     }
 
     requestAnimationFrame(frame);
   }
 
-  global.addEventListener('resize', () => renderer.resize());
-  renderer.resize();
-  updateMapBadge();
-  updateHud();
+  global.addEventListener('resize', () => {
+    if (activeView === 'game') renderer.resize();
+  });
+
+  refreshHomeStats();
+  showWindow('home');
   requestAnimationFrame(frame);
 })(window);
