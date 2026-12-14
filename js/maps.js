@@ -74,37 +74,38 @@
 
   function buildEuropeMap() {
     const backdrop = [
-      // Iberia + France + Benelux muted left landmass
-      [[70, 420], [160, 410], [220, 440], [210, 530], [115, 555], [65, 495]],
-      [[175, 290], [295, 255], [340, 325], [320, 420], [225, 435], [165, 390]],
+      // Iberia + France muted left landmass
+      [[75, 430], [165, 415], [225, 445], [215, 535], [115, 560], [65, 500]],
+      [[185, 290], [315, 250], [348, 325], [328, 425], [225, 445], [170, 390]],
       // UK & Ireland
       [[145, 115], [205, 100], [225, 215], [155, 230]],
       [[95, 150], [135, 145], [132, 200], [92, 195]],
       // Scandinavia
-      [[420, 40], [540, 25], [585, 110], [490, 145], [415, 115]],
+      [[420, 35], [545, 22], [585, 105], [495, 138], [415, 110]],
       // Eastern muted landmass
-      [[660, 150], [840, 140], [910, 320], [820, 480], [685, 455], [645, 310]],
+      [[665, 145], [845, 135], [915, 315], [825, 480], [680, 445], [645, 305]],
     ];
 
+    // Interlocking shared-vertex polygons for a cohesive Europe map
     const regions = [
-      makeRegion('benelux', 'Benelux', [[330, 175], [395, 165], [405, 235], [345, 255], [315, 220]], 'purple', 24),
-      makeRegion('hanover', 'Hanover', [[395, 120], [495, 115], [500, 195], [405, 195]], 'neutral', 35),
-      makeRegion('prussia', 'Prussia', [[495, 105], [635, 85], [645, 155], [500, 175]], 'purple', 42),
-      makeRegion('rhineland', 'Rhineland', [[345, 255], [420, 235], [435, 325], [355, 330]], 'neutral', 30),
-      makeRegion('saxony', 'Saxony', [[420, 195], [525, 185], [535, 265], [435, 275]], 'neutral', 40),
-      makeRegion('poland_w', 'Pomerania', [[525, 175], [645, 155], [655, 240], [535, 255]], 'neutral', 45),
-      makeRegion('poland_e', 'Mazovia', [[635, 125], [735, 140], [720, 285], [655, 265], [645, 160]], 'red', 52),
-      makeRegion('bavaria', 'Bavaria', [[355, 330], [465, 320], [475, 395], [365, 395]], 'neutral', 35),
-      makeRegion('bohemia', 'Bohemia', [[465, 270], [565, 255], [575, 330], [475, 335]], 'neutral', 45),
-      makeRegion('galicia', 'Galicia', [[565, 250], [670, 265], [665, 345], [575, 330]], 'neutral', 40),
-      makeRegion('switz', 'Alps', [[345, 395], [435, 395], [440, 455], [355, 455]], 'neutral', 30),
-      makeRegion('austria', 'Austria', [[435, 360], [555, 345], [565, 415], [440, 420]], 'neutral', 45),
-      makeRegion('hungary', 'Hungary', [[555, 345], [670, 345], [660, 435], [565, 425]], 'neutral', 40),
-      makeRegion('piedmont', 'Piedmont', [[365, 455], [465, 440], [475, 515], [385, 510]], 'neutral', 30),
-      makeRegion('adriatic', 'Dalmatia', [[515, 425], [610, 425], [625, 520], [535, 505]], 'player', 58),
-      makeRegion('rome', 'Latium', [[420, 510], [495, 510], [525, 595], [450, 600]], 'neutral', 35),
-      makeRegion('sardinia', 'Sardinia', [[350, 530], [395, 530], [395, 610], [350, 610]], 'green', 38),
-      makeRegion('naples', 'Naples', [[475, 595], [555, 595], [545, 675], [465, 665]], 'neutral', 35),
+      makeRegion('benelux', 'Benelux', [[318, 222], [352, 175], [405, 168], [410, 235], [348, 256]], 'purple', 24),
+      makeRegion('hanover', 'Hanover', [[405, 168], [418, 122], [500, 118], [502, 195], [410, 235]], 'neutral', 35),
+      makeRegion('prussia', 'Prussia', [[500, 118], [568, 98], [638, 92], [645, 162], [532, 182], [502, 195]], 'purple', 42),
+      makeRegion('rhineland', 'Rhineland', [[348, 256], [410, 235], [435, 272], [435, 325], [358, 332]], 'neutral', 30),
+      makeRegion('saxony', 'Saxony', [[410, 235], [502, 195], [532, 182], [535, 265], [468, 272], [435, 272]], 'neutral', 40),
+      makeRegion('poland_w', 'Pomerania', [[532, 182], [645, 162], [652, 248], [568, 255], [535, 265]], 'neutral', 45),
+      makeRegion('poland_e', 'Mazovia', [[638, 92], [728, 138], [718, 282], [652, 248], [645, 162]], 'red', 52),
+      makeRegion('bavaria', 'Bavaria', [[358, 332], [435, 325], [472, 335], [468, 368], [435, 395], [362, 395]], 'neutral', 35),
+      makeRegion('bohemia', 'Bohemia', [[435, 272], [468, 272], [535, 265], [568, 255], [572, 335], [472, 335], [435, 325]], 'neutral', 45),
+      makeRegion('galicia', 'Galicia', [[568, 255], [652, 248], [672, 275], [665, 345], [572, 335]], 'neutral', 40),
+      makeRegion('switz', 'Alps', [[345, 395], [362, 395], [435, 395], [438, 448], [365, 455]], 'neutral', 30),
+      makeRegion('austria', 'Austria', [[435, 395], [468, 368], [472, 335], [572, 335], [558, 418], [468, 438], [438, 448]], 'neutral', 45),
+      makeRegion('hungary', 'Hungary', [[572, 335], [665, 345], [660, 435], [558, 418]], 'neutral', 40),
+      makeRegion('piedmont', 'Piedmont', [[365, 455], [438, 448], [468, 438], [478, 512], [418, 512], [382, 495]], 'neutral', 30),
+      makeRegion('adriatic', 'Dalmatia', [[468, 438], [558, 418], [612, 428], [625, 522], [532, 505], [478, 512]], 'player', 58),
+      makeRegion('rome', 'Latium', [[418, 512], [478, 512], [525, 592], [475, 595], [448, 588]], 'neutral', 35),
+      makeRegion('sardinia', 'Sardinia', [[348, 530], [392, 530], [392, 608], [348, 608]], 'green', 38),
+      makeRegion('naples', 'Naples', [[475, 595], [525, 592], [560, 620], [545, 675], [468, 665]], 'neutral', 35),
     ];
 
     return { id: 'europe', name: 'Europe', width: 1000, height: 720, backdrop, regions };
