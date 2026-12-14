@@ -33,9 +33,12 @@
         </div>
       </div>
 
-      <div class="coins-badge" aria-label="Coins">
-        <span id="home-coins">0</span>
-        <span class="coin-icon" aria-hidden="true"></span>
+      <div class="home-top-right">
+        <button type="button" id="btn-open-mod" class="mod-pill" aria-label="Open mod menu">MOD</button>
+        <div class="coins-badge" aria-label="Coins">
+          <span id="home-coins">0</span>
+          <span class="coin-icon" aria-hidden="true"></span>
+        </div>
       </div>
     </header>
 
@@ -172,6 +175,25 @@
       <div class="result-actions">
         <button type="button" id="btn-result-home" class="btn-secondary">Home</button>
         <button type="button" id="btn-result-next" class="btn-primary" autofocus>Next Level</button>
+      </div>
+    </div>
+  </dialog>
+  <!-- Mod Menu Modal -->
+  <dialog id="mod-dialog" closedby="any" aria-labelledby="mod-title">
+    <div class="dialog-body mod-body">
+      <div class="mod-header">
+        <h1 id="mod-title">Mod Menu</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="close-x" aria-label="Close mod menu">&times;</button>
+        </form>
+      </div>
+      <div class="mod-actions">
+        <button type="button" id="mod-add-1k" class="btn-primary">+1,000 Coins</button>
+        <button type="button" id="mod-add-10k" class="btn-primary">+10,000 Coins</button>
+        <button type="button" id="mod-unlock-all" class="btn-secondary">Unlock All Shop Items</button>
+        <button type="button" id="mod-boost-upg" class="btn-secondary">+5 All Upgrades</button>
+        <button type="button" id="mod-next-lvl" class="btn-secondary">Skip Level (+1)</button>
+        <button type="button" id="mod-reset-save" class="btn-danger">Reset Progress</button>
       </div>
     </div>
   </dialog>

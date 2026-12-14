@@ -47,6 +47,15 @@
   const btnResultHome = document.getElementById('btn-result-home');
   const btnResultNext = document.getElementById('btn-result-next');
 
+  const btnOpenMod = document.getElementById('btn-open-mod');
+  const modDialog = document.getElementById('mod-dialog');
+  const modAdd1k = document.getElementById('mod-add-1k');
+  const modAdd10k = document.getElementById('mod-add-10k');
+  const modUnlockAll = document.getElementById('mod-unlock-all');
+  const modBoostUpg = document.getElementById('mod-boost-upg');
+  const modNextLvl = document.getElementById('mod-next-lvl');
+  const modResetSave = document.getElementById('mod-reset-save');
+
   // Persistent Player State
   let selectedMap = localStorage.getItem('stateio_map') || 'europe';
   let level = Number(localStorage.getItem('stateio_level') || 1);
@@ -439,6 +448,70 @@
 
   resultDialog.addEventListener('close', () => {
     resultDialog.returnValue = '';
+  });
+
+  // Mod Menu
+  btnOpenMod.addEventListener('click', () => modDialog.showModal());
+
+  modAdd1k.addEventListener('click', () => {
+    coins += 1000;
+    saveState();
+    refreshHomeUI();
+  });
+
+  modAdd10k.addEventListener('click', () => {
+    coins += 10000;
+    saveState();
+    refreshHomeUI();
+  });
+
+  modUnlockAll.addEventListener('click', () => {
+    for (const [cat, items] of Object.entries(SHOP_CATALOG)) {
+      for (const item of items) {
+        const key = `${cat}:${item.id}`;
+        if (!custom.unlocked.includes(key)) custom.unlocked.push(key);
+      }
+    }
+    saveState();
+    refreshHomeUI();
+  });
+
+  modBoostUpg.addEventListener('click', () => {
+    upgrades.startUnits += 5;
+    upgrades.regenSpeed += 5;
+    upgrades.offline += 5;
+    saveState();
+    refreshHomeUI();
+  });
+
+  modNextLvl.addEventListener('click', () => {
+    level += 1;
+    saveState();
+    refreshHomeUI();
+  });
+
+  modResetSave.addEventListener('click', () => {
+    localStorage.clear();
+    level = 1;
+    coins = 120;
+    upgrades.startUnits = 0;
+    upgrades.regenSpeed = 0;
+    upgrades.offline = 0;
+    custom = {
+      building: 'clover',
+      fighter: 'dot',
+      color: 'blue',
+      unlocked: ['building:clover', 'building:circle', 'fighter:dot', 'color:blue'],
+    };
+    renderer.setCustom(custom);
+    previewRenderer.setCustom(custom);
+    saveState();
+    refreshHomeUI();
+    modDialog.close();
+  });
+
+  modDialog.addEventListener('close', () => {
+    modDialog.returnValue = '';
   });
 
   // Main Loop
