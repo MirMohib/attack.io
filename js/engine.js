@@ -14,6 +14,7 @@
       this.upgrades = upgrades;
       this.speedMultiplier = 1;
       this.deployRatio = 0.5;
+      this.onResult = null;
       this.reset(mapId, difficulty, upgrades);
     }
 
@@ -30,7 +31,6 @@
       this.growthAccum = 0;
       this.aiAccum = 0;
       this.status = 'playing'; // 'playing' | 'victory' | 'defeat'
-      this.onResult = null;
       this.onHudUpdate = null;
 
       // Apply Starting Units upgrade to player's base region(s)
