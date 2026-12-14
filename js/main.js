@@ -3,16 +3,25 @@
 
   const viewHome = document.getElementById('view-home');
   const viewMaps = document.getElementById('view-maps');
+  const viewUpgrades = document.getElementById('view-upgrades');
   const viewGame = document.getElementById('view-game');
 
   const statWins = document.getElementById('stat-wins');
-  const statDiffLabel = document.getElementById('stat-diff-label');
+  const statCoins = document.getElementById('stat-coins');
   const homeDiffChoices = document.getElementById('home-diff-choices');
   const btnQuickPlay = document.getElementById('btn-quick-play');
   const btnOpenMaps = document.getElementById('btn-open-maps');
+  const btnOpenUpgrades = document.getElementById('btn-open-upgrades');
 
   const btnMapsBack = document.getElementById('btn-maps-back');
   const mapGrid = document.getElementById('map-grid');
+
+  const btnUpgradesBack = document.getElementById('btn-upgrades-back');
+  const upgradesCoins = document.getElementById('upgrades-coins');
+  const upgStartDesc = document.getElementById('upg-start-desc');
+  const upgRegenDesc = document.getElementById('upg-regen-desc');
+  const btnUpgStart = document.getElementById('btn-upg-start');
+  const btnUpgRegen = document.getElementById('btn-upg-regen');
 
   const canvas = document.getElementById('game-canvas');
   const powerBar = document.getElementById('power-bar');
@@ -40,8 +49,13 @@
   let selectedDiff = 'normal';
   let activeView = 'home';
   let wins = Number(localStorage.getItem('stateio_wins') || 0);
+  let coins = Number(localStorage.getItem('stateio_coins') || 0);
+  const upgrades = {
+    startUnits: Number(localStorage.getItem('stateio_upg_start') || 0),
+    regenSpeed: Number(localStorage.getItem('stateio_upg_regen') || 0),
+  };
 
-  const engine = new StateIO.GameEngine(selectedMap, selectedDiff);
+  const engine = new StateIO.GameEngine(selectedMap, selectedDiff, upgrades);
   const renderer = new StateIO.GameRenderer(canvas);
 
   const interaction = {
@@ -55,15 +69,31 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
+  function upgradeCost(level) {
+    return 50 + level * 40;
+  }
+
   function refreshHomeStats() {
     statWins.textContent = String(wins);
-    statDiffLabel.textContent = capitalize(selectedDiff);
+    statCoins.textContent = String(coins);
+    upgradesCoins.textContent = `${coins} Coins`;
+
+    const startCost = upgradeCost(upgrades.startUnits);
+    upgStartDesc.textContent = `Lv ${upgrades.startUnits} (+${upgrades.startUnits * 5} base troops)`;
+    btnUpgStart.textContent = `${startCost}`;
+    btnUpgStart.disabled = coins < startCost;
+
+    const regenCost = upgradeCost(upgrades.regenSpeed);
+    upgRegenDesc.textContent = `Lv ${upgrades.regenSpeed} (+${upgrades.regenSpeed * 12}% growth)`;
+    btnUpgRegen.textContent = `${regenCost}`;
+    btnUpgRegen.disabled = coins < regenCost;
   }
 
   function showWindow(name) {
     activeView = name;
     viewHome.hidden = name !== 'home';
     viewMaps.hidden = name !== 'maps';
+    viewUpgrades.hidden = name !== 'upgrades';
     viewGame.hidden = name !== 'game';
 
     if (name === 'game') {
@@ -100,26 +130,33 @@
     interaction.hoverId = null;
     interaction.pointerPos = null;
     canvas.classList.remove('dragging');
-    engine.reset(mapId, diff);
+    engine.reset(mapId, diff, upgrades);
     updateMapBadge();
     updateHud();
     showWindow('game');
   }
 
   engine.onResult = (outcome) => {
+    const rewardByDiff = { easy: 100, normal: 150, hard: 220 };
     if (outcome === 'victory') {
+      const reward = rewardByDiff[engine.difficulty] || 150;
       wins += 1;
+      coins += reward;
       localStorage.setItem('stateio_wins', String(wins));
+      localStorage.setItem('stateio_coins', String(coins));
       refreshHomeStats();
       resultBadge.textContent = '★';
       resultBadge.classList.remove('defeat');
       resultTitle.textContent = 'Victory!';
-      resultSubtitle.textContent = `Conquered all ${engine.regions.length} states on ${engine.map.name}.`;
+      resultSubtitle.textContent = `All rival nations eliminated! +${reward} coins.`;
     } else {
+      coins += 25;
+      localStorage.setItem('stateio_coins', String(coins));
+      refreshHomeStats();
       resultBadge.textContent = '✕';
       resultBadge.classList.add('defeat');
       resultTitle.textContent = 'Defeat';
-      resultSubtitle.textContent = 'Your forces were eliminated.';
+      resultSubtitle.textContent = 'Your forces were eliminated. +25 coins.';
     }
     if (!resultDialog.open) {
       resultDialog.showModal();
@@ -139,6 +176,31 @@
 
   btnQuickPlay.addEventListener('click', () => startBattle(selectedMap, selectedDiff));
   btnOpenMaps.addEventListener('click', () => showWindow('maps'));
+  btnOpenUpgrades.addEventListener('click', () => {
+    refreshHomeStats();
+    showWindow('upgrades');
+  });
+
+  // Upgrades Window Events
+  btnUpgradesBack.addEventListener('click', () => showWindow('home'));
+  btnUpgStart.addEventListener('click', () => {
+    const cost = upgradeCost(upgrades.startUnits);
+    if (coins < cost) return;
+    coins -= cost;
+    upgrades.startUnits += 1;
+    localStorage.setItem('stateio_coins', String(coins));
+    localStorage.setItem('stateio_upg_start', String(upgrades.startUnits));
+    refreshHomeStats();
+  });
+  btnUpgRegen.addEventListener('click', () => {
+    const cost = upgradeCost(upgrades.regenSpeed);
+    if (coins < cost) return;
+    coins -= cost;
+    upgrades.regenSpeed += 1;
+    localStorage.setItem('stateio_coins', String(coins));
+    localStorage.setItem('stateio_upg_regen', String(upgrades.regenSpeed));
+    refreshHomeStats();
+  });
 
   // Maps Window Events
   btnMapsBack.addEventListener('click', () => showWindow('home'));

@@ -8,16 +8,18 @@
   };
 
   class GameEngine {
-    constructor(mapId = 'europe', difficulty = 'normal') {
+    constructor(mapId = 'europe', difficulty = 'normal', upgrades = { startUnits: 0, regenSpeed: 0 }) {
       this.mapId = mapId;
       this.difficulty = difficulty;
+      this.upgrades = upgrades;
       this.speedMultiplier = 1;
-      this.reset(mapId, difficulty);
+      this.reset(mapId, difficulty, upgrades);
     }
 
-    reset(mapId = this.mapId, difficulty = this.difficulty) {
+    reset(mapId = this.mapId, difficulty = this.difficulty, upgrades = this.upgrades) {
       this.mapId = mapId;
       this.difficulty = difficulty;
+      this.upgrades = upgrades || { startUnits: 0, regenSpeed: 0 };
       this.map = StateIO.getMap(mapId);
       this.regions = this.map.regions;
       this.regionById = new Map(this.regions.map((r) => [r.id, r]));
@@ -29,9 +31,13 @@
       this.onResult = null;
       this.onHudUpdate = null;
 
-      // Precompute distances for AI targeting
+      // Apply Starting Units upgrade to player's base region(s)
       for (const r of this.regions) {
         r._growth = 0;
+        r.combatPauseTimer = 0;
+        if (r.owner === 'player') {
+          r.troops += (this.upgrades.startUnits || 0) * 5;
+        }
       }
     }
 
@@ -71,6 +77,7 @@
 
       this.streams.push({
         owner: from.owner,
+        fromId: from.id,
         fromCenter: from.center,
         toId: to.id,
         toCenter: to.center,
@@ -83,6 +90,7 @@
         emitTimer: 0,
         laneIndex: 0,
       });
+      from.combatPauseTimer = 0.65;
 
       if (from.owner === 'player') {
         StateIO.audio.playLaunch();
@@ -95,14 +103,20 @@
       const dt = Math.min(rawDt, 0.05) * this.speedMultiplier;
       const cfg = DIFFICULTY[this.difficulty] || DIFFICULTY.normal;
 
-      // 1. Passive troop generation for non-neutral regions
+      // 1. Passive troop generation for non-neutral regions (pauses during combat/dispatch)
+      const playerRegenMult = 1 + (this.upgrades.regenSpeed || 0) * 0.12;
       for (const r of this.regions) {
         if (r.capturePulse > 0) {
           r.capturePulse = Math.max(0, r.capturePulse - dt * 2.2);
         }
+        if (r.combatPauseTimer > 0) {
+          r.combatPauseTimer = Math.max(0, r.combatPauseTimer - dt);
+          continue;
+        }
         if (r.owner === 'neutral') continue;
         if (r.troops < r.maxTroops) {
-          r._growth += dt * cfg.growthRate;
+          const rate = r.owner === 'player' ? cfg.growthRate * playerRegenMult : cfg.growthRate;
+          r._growth += dt * rate;
           if (r._growth >= 1) {
             const add = Math.floor(r._growth);
             r._growth -= add;
@@ -114,6 +128,8 @@
       // 2. Emit marching soldier dots from active streams
       for (let i = this.streams.length - 1; i >= 0; i--) {
         const s = this.streams[i];
+        const srcRegion = this.regionById.get(s.fromId);
+        if (srcRegion) srcRegion.combatPauseTimer = Math.max(srcRegion.combatPauseTimer, 0.35);
         s.emitTimer -= dt;
         while (s.remaining > 0 && s.emitTimer <= 0) {
           // Emit a small row of up to 3 soldiers at once
@@ -174,6 +190,7 @@
       if (target.owner === unit.owner) {
         target.troops += unit.amount;
       } else {
+        target.combatPauseTimer = 0.65;
         target.troops -= unit.amount;
         if (target.troops < 0) {
           const prevOwner = target.owner;
@@ -240,11 +257,18 @@
 
     checkOutcome() {
       let playerRegions = 0;
+      let enemyRegions = 0;
       for (const r of this.regions) {
         if (r.owner === 'player') playerRegions++;
+        else if (r.owner !== 'neutral') enemyRegions++;
       }
 
-      if (playerRegions === this.regions.length) {
+      const enemyUnits =
+        this.units.some((u) => u.owner !== 'player' && u.owner !== 'neutral') ||
+        this.streams.some((s) => s.owner !== 'player' && s.owner !== 'neutral');
+
+      // NamuWiki rule: Victory when all rival enemy nations are completely eliminated
+      if (playerRegions > 0 && enemyRegions === 0 && !enemyUnits) {
         this.status = 'victory';
         StateIO.audio.playVictory();
         if (this.onResult) this.onResult('victory');

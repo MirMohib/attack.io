@@ -30,8 +30,8 @@
           <strong id="stat-wins">0</strong>
         </div>
         <div class="stat-chip">
-          <span class="stat-label">Difficulty</span>
-          <strong id="stat-diff-label">Normal</strong>
+          <span class="stat-label">Coins</span>
+          <strong id="stat-coins">0</strong>
         </div>
       </div>
 
@@ -43,7 +43,43 @@
 
       <div class="home-actions">
         <button type="button" id="btn-quick-play" class="btn-primary btn-lg">Play</button>
-        <button type="button" id="btn-open-maps" class="btn-secondary btn-lg">Select Map</button>
+        <div class="home-sub-actions">
+          <button type="button" id="btn-open-maps" class="btn-secondary">Maps</button>
+          <button type="button" id="btn-open-upgrades" class="btn-secondary">Upgrades</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Window 4: Upgrades Window -->
+  <section id="view-upgrades" class="window-view" aria-label="Upgrades" hidden>
+    <div class="maps-container upgrades-container">
+      <header class="window-header">
+        <button type="button" id="btn-upgrades-back" class="icon-btn" aria-label="Back to home">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <h1>Upgrades</h1>
+        <span id="upgrades-coins" class="coins-pill">0</span>
+      </header>
+
+      <div class="upgrade-list">
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <strong>Starting Units</strong>
+            <span id="upg-start-desc">Lv 0 (+0 base troops)</span>
+          </div>
+          <button type="button" id="btn-upg-start" class="btn-primary">50</button>
+        </div>
+
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <strong>Production Speed</strong>
+            <span id="upg-regen-desc">Lv 0 (+0% growth)</span>
+          </div>
+          <button type="button" id="btn-upg-regen" class="btn-primary">50</button>
+        </div>
       </div>
     </div>
   </section>
@@ -177,7 +213,8 @@
       <ul>
         <li><strong>Attack:</strong> Drag from a <span class="txt-blue">Blue</span> state to any gray or enemy state.</li>
         <li><strong>Multi-Select:</strong> Sweep across multiple Blue states in one drag to attack together.</li>
-        <li><strong>Win:</strong> Capture every state on the map.</li>
+        <li><strong>Combat Pause:</strong> A state pauses troop production while attacking or under attack.</li>
+        <li><strong>Win:</strong> Eliminate all rival nations (neutral states don't need to be cleared).</li>
       </ul>
     </div>
     <div class="dialog-footer">

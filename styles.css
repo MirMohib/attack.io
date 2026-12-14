@@ -141,19 +141,68 @@ body {
   gap: 10px;
 }
 
+.home-sub-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .btn-lg {
   width: 100%;
   padding: 13px 20px;
   font-size: 1rem;
 }
 
-/* Window 2: Map Select */
-#view-maps {
+/* Window 2 & 4: Map Select & Upgrades */
+#view-maps,
+#view-upgrades {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
   background: radial-gradient(circle at 50% 30%, #e5e8ed 0%, #cfd4dc 100%);
+}
+
+.upgrades-container {
+  width: min(460px, 100%);
+}
+
+.coins-pill {
+  justify-self: end;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upgrade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.upgrade-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.upgrade-info span {
+  font-size: 0.82rem;
+  color: var(--text-muted);
 }
 
 .maps-container {
