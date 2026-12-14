@@ -35,8 +35,6 @@
   const canvas = document.getElementById('game-canvas');
   const powerBar = document.getElementById('power-bar');
   const btnBackHome = document.getElementById('btn-back-home');
-  const btnRatio = document.getElementById('btn-ratio');
-  const btnSpeed = document.getElementById('btn-speed');
   const btnRestart = document.getElementById('btn-restart');
   const btnSound = document.getElementById('btn-sound');
   const iconSoundOn = document.getElementById('icon-sound-on');
@@ -419,20 +417,6 @@
   // Battle HUD Controls
   btnBackHome.addEventListener('click', () => showWindow('home'));
   btnRestart.addEventListener('click', startBattle);
-
-  btnRatio.addEventListener('click', () => {
-    engine.deployRatio = engine.deployRatio === 0.5 ? 1.0 : 0.5;
-    const isAll = engine.deployRatio === 1.0;
-    btnRatio.textContent = isAll ? '100%' : '50%';
-    btnRatio.setAttribute('aria-pressed', String(isAll));
-  });
-
-  btnSpeed.addEventListener('click', () => {
-    engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : 1;
-    const isFast = engine.speedMultiplier === 2;
-    btnSpeed.textContent = `${engine.speedMultiplier}x`;
-    btnSpeed.setAttribute('aria-pressed', String(isFast));
-  });
 
   btnSound.addEventListener('click', () => {
     StateIO.audio.enabled = !StateIO.audio.enabled;

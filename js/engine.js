@@ -13,7 +13,7 @@
       this.difficulty = difficulty;
       this.upgrades = upgrades;
       this.speedMultiplier = 1;
-      this.deployRatio = 0.5;
+      this.deployRatio = 1.0;
       this.onResult = null;
       this.reset(mapId, difficulty, upgrades);
     }
