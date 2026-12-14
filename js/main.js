@@ -2,61 +2,124 @@
   const StateIO = global.StateIO;
 
   const viewHome = document.getElementById('view-home');
-  const viewMaps = document.getElementById('view-maps');
-  const viewUpgrades = document.getElementById('view-upgrades');
+  const viewShop = document.getElementById('view-shop');
   const viewGame = document.getElementById('view-game');
 
-  const statWins = document.getElementById('stat-wins');
-  const statCoins = document.getElementById('stat-coins');
-  const homeDiffChoices = document.getElementById('home-diff-choices');
-  const btnQuickPlay = document.getElementById('btn-quick-play');
-  const btnOpenMaps = document.getElementById('btn-open-maps');
-  const btnOpenUpgrades = document.getElementById('btn-open-upgrades');
+  const homeMapSwitcher = document.getElementById('home-map-switcher');
+  const homeLevelLabel = document.getElementById('home-level-label');
+  const captureTrack = document.getElementById('capture-track');
+  const homeCoins = document.getElementById('home-coins');
+  const previewCanvas = document.getElementById('preview-canvas');
+  const btnOpenShop = document.getElementById('btn-open-shop');
+  const btnTapPlay = document.getElementById('btn-tap-play');
 
-  const btnMapsBack = document.getElementById('btn-maps-back');
-  const mapGrid = document.getElementById('map-grid');
+  const statStartUnits = document.getElementById('stat-start-units');
+  const statProduceSpeed = document.getElementById('stat-produce-speed');
+  const statOfflineRate = document.getElementById('stat-offline-rate');
+  const lvlStart = document.getElementById('lvl-start');
+  const lvlRegen = document.getElementById('lvl-regen');
+  const lvlOffline = document.getElementById('lvl-offline');
+  const costStart = document.getElementById('cost-start');
+  const costRegen = document.getElementById('cost-regen');
+  const costOffline = document.getElementById('cost-offline');
+  const cardUpgStart = document.getElementById('card-upg-start');
+  const cardUpgRegen = document.getElementById('card-upg-regen');
+  const cardUpgOffline = document.getElementById('card-upg-offline');
 
-  const btnUpgradesBack = document.getElementById('btn-upgrades-back');
-  const upgradesCoins = document.getElementById('upgrades-coins');
-  const upgStartDesc = document.getElementById('upg-start-desc');
-  const upgRegenDesc = document.getElementById('upg-regen-desc');
-  const btnUpgStart = document.getElementById('btn-upg-start');
-  const btnUpgRegen = document.getElementById('btn-upg-regen');
+  const btnShopBack = document.getElementById('btn-shop-back');
+  const shopCoins = document.getElementById('shop-coins');
+  const shopPreviewCanvas = document.getElementById('shop-preview-canvas');
+  const shopTabs = document.querySelector('.shop-tabs');
+  const shopGrid = document.getElementById('shop-grid');
 
   const canvas = document.getElementById('game-canvas');
   const powerBar = document.getElementById('power-bar');
-  const statusText = document.getElementById('status-text');
-  const mapBadge = document.getElementById('map-badge');
-
   const btnBackHome = document.getElementById('btn-back-home');
   const btnSpeed = document.getElementById('btn-speed');
   const btnRestart = document.getElementById('btn-restart');
-  const btnHelp = document.getElementById('btn-help');
   const btnSound = document.getElementById('btn-sound');
   const iconSoundOn = document.getElementById('icon-sound-on');
   const iconSoundOff = document.getElementById('icon-sound-off');
-  const btnFullscreen = document.getElementById('btn-fullscreen');
 
   const resultDialog = document.getElementById('result-dialog');
-  const helpDialog = document.getElementById('help-dialog');
   const resultBadge = document.getElementById('result-badge');
   const resultTitle = document.getElementById('result-title');
   const resultSubtitle = document.getElementById('result-subtitle');
-  const btnResultMaps = document.getElementById('btn-result-maps');
-  const btnResultReplay = document.getElementById('btn-result-replay');
+  const btnResultHome = document.getElementById('btn-result-home');
+  const btnResultNext = document.getElementById('btn-result-next');
 
-  let selectedMap = 'europe';
-  let selectedDiff = 'normal';
-  let activeView = 'home';
-  let wins = Number(localStorage.getItem('stateio_wins') || 0);
-  let coins = Number(localStorage.getItem('stateio_coins') || 0);
+  // Persistent Player State
+  let selectedMap = localStorage.getItem('stateio_map') || 'europe';
+  let level = Number(localStorage.getItem('stateio_level') || 1);
+  let coins = Number(localStorage.getItem('stateio_coins') || 120);
   const upgrades = {
     startUnits: Number(localStorage.getItem('stateio_upg_start') || 0),
     regenSpeed: Number(localStorage.getItem('stateio_upg_regen') || 0),
+    offline: Number(localStorage.getItem('stateio_upg_offline') || 0),
   };
 
-  const engine = new StateIO.GameEngine(selectedMap, selectedDiff, upgrades);
+  const defaultCustom = {
+    building: 'clover',
+    fighter: 'dot',
+    color: 'blue',
+    unlocked: ['building:clover', 'building:circle', 'fighter:dot', 'color:blue'],
+  };
+  let custom;
+  try {
+    custom = JSON.parse(localStorage.getItem('stateio_custom') || 'null') || defaultCustom;
+  } catch {
+    custom = defaultCustom;
+  }
+
+  // Grant offline earnings on startup
+  const lastVisit = Number(localStorage.getItem('stateio_last_visit') || Date.now());
+  const elapsedHrs = Math.min(8, Math.max(0, (Date.now() - lastVisit) / 3600000));
+  const offlineRate = 120 + upgrades.offline * 80;
+  const offlineEarned = Math.floor(elapsedHrs * offlineRate);
+  if (offlineEarned > 0) {
+    coins += offlineEarned;
+    localStorage.setItem('stateio_coins', String(coins));
+  }
+  localStorage.setItem('stateio_last_visit', String(Date.now()));
+
+  const SHOP_CATALOG = {
+    building: [
+      { id: 'circle', label: 'Circle', glyph: '●', cost: 0 },
+      { id: 'clover', label: 'Clover', glyph: '✿', cost: 0 },
+      { id: 'hex', label: 'Hexagon', glyph: '⬢', cost: 150 },
+      { id: 'square', label: 'Square', glyph: '■', cost: 250 },
+      { id: 'gear', label: 'Gear', glyph: '⚙', cost: 350 },
+      { id: 'diamond', label: 'Diamond', glyph: '◆', cost: 500 },
+    ],
+    fighter: [
+      { id: 'dot', label: 'Orb', glyph: '●', cost: 0 },
+      { id: 'chevron', label: 'Arrow', glyph: '➤', cost: 200 },
+      { id: 'diamond', label: 'Spark', glyph: '◆', cost: 400 },
+    ],
+    color: [
+      { id: 'blue', label: 'Cobalt', color: '#60a5fa', cost: 0 },
+      { id: 'teal', label: 'Teal', color: '#2dd4bf', cost: 150 },
+      { id: 'indigo', label: 'Indigo', color: '#818cf8', cost: 250 },
+      { id: 'sky', label: 'Sky', color: '#38bdf8', cost: 300 },
+      { id: 'rose', label: 'Rose', color: '#fb7185', cost: 400 },
+      { id: 'emerald', label: 'Emerald', color: '#34d399', cost: 500 },
+    ],
+  };
+
+  let activeView = 'home';
+  let activeShopTab = 'building';
+
+  function getDifficultyForLevel(lvl) {
+    if (lvl <= 2) return 'easy';
+    if (lvl <= 6) return 'normal';
+    return 'hard';
+  }
+
+  const engine = new StateIO.GameEngine(selectedMap, getDifficultyForLevel(level), upgrades);
   const renderer = new StateIO.GameRenderer(canvas);
+  const previewRenderer = new StateIO.GameRenderer(previewCanvas);
+  renderer.setCustom(custom);
+  previewRenderer.setCustom(custom);
 
   const interaction = {
     active: false,
@@ -65,50 +128,141 @@
     pointerPos: null,
   };
 
-  function capitalize(s) {
-    return s.charAt(0).toUpperCase() + s.slice(1);
+  function upgradeCost(lvl) {
+    return 50 + lvl * 45;
   }
 
-  function upgradeCost(level) {
-    return 50 + level * 40;
+  function saveState() {
+    localStorage.setItem('stateio_map', selectedMap);
+    localStorage.setItem('stateio_level', String(level));
+    localStorage.setItem('stateio_coins', String(coins));
+    localStorage.setItem('stateio_upg_start', String(upgrades.startUnits));
+    localStorage.setItem('stateio_upg_regen', String(upgrades.regenSpeed));
+    localStorage.setItem('stateio_upg_offline', String(upgrades.offline));
+    localStorage.setItem('stateio_custom', JSON.stringify(custom));
+    localStorage.setItem('stateio_last_visit', String(Date.now()));
   }
 
-  function refreshHomeStats() {
-    statWins.textContent = String(wins);
-    statCoins.textContent = String(coins);
-    upgradesCoins.textContent = `${coins} Coins`;
+  function refreshHomeUI() {
+    homeLevelLabel.textContent = `LEVEL ${level}`;
+    homeCoins.textContent = String(coins);
+    shopCoins.textContent = String(coins);
 
-    const startCost = upgradeCost(upgrades.startUnits);
-    upgStartDesc.textContent = `Lv ${upgrades.startUnits} (+${upgrades.startUnits * 5} base troops)`;
-    btnUpgStart.textContent = `${startCost}`;
-    btnUpgStart.disabled = coins < startCost;
+    const progress = ((level - 1) % 4) + 1;
+    const segs = captureTrack.querySelectorAll('.cap-seg');
+    segs.forEach((seg, idx) => {
+      seg.classList.toggle('filled', idx < progress);
+    });
 
-    const regenCost = upgradeCost(upgrades.regenSpeed);
-    upgRegenDesc.textContent = `Lv ${upgrades.regenSpeed} (+${upgrades.regenSpeed * 12}% growth)`;
-    btnUpgRegen.textContent = `${regenCost}`;
-    btnUpgRegen.disabled = coins < regenCost;
+    for (const pill of homeMapSwitcher.querySelectorAll('.mini-pill')) {
+      pill.classList.toggle('active', pill.dataset.map === selectedMap);
+    }
+
+    // Upgrade card stats
+    statStartUnits.textContent = String(58 + upgrades.startUnits * 5);
+    statProduceSpeed.textContent = (1.85 * (1 + upgrades.regenSpeed * 0.12)).toFixed(2);
+    statOfflineRate.textContent = String(120 + upgrades.offline * 80);
+
+    lvlStart.textContent = `LVL ${upgrades.startUnits + 1}`;
+    lvlRegen.textContent = `LVL ${upgrades.regenSpeed + 1}`;
+    lvlOffline.textContent = `LVL ${upgrades.offline + 1}`;
+
+    const c1 = upgradeCost(upgrades.startUnits);
+    const c2 = upgradeCost(upgrades.regenSpeed);
+    const c3 = upgradeCost(upgrades.offline);
+
+    costStart.textContent = String(c1);
+    costRegen.textContent = String(c2);
+    costOffline.textContent = String(c3);
+
+    cardUpgStart.disabled = coins < c1;
+    cardUpgRegen.disabled = coins < c2;
+    cardUpgOffline.disabled = coins < c3;
+
+    if (activeView === 'home') {
+      engine.reset(selectedMap, getDifficultyForLevel(level), upgrades);
+      previewRenderer.setCustom(custom);
+      previewRenderer.resize();
+      previewRenderer.render(engine, null);
+    }
+  }
+
+  function renderShop() {
+    shopCoins.textContent = String(coins);
+    renderer.renderShopPreview(shopPreviewCanvas, custom);
+    shopGrid.innerHTML = '';
+
+    const items = SHOP_CATALOG[activeShopTab] || [];
+    for (const item of items) {
+      const key = `${activeShopTab}:${item.id}`;
+      const unlocked = item.cost === 0 || custom.unlocked.includes(key);
+      const equipped = custom[activeShopTab] === item.id;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `shop-item${equipped ? ' equipped' : ''}`;
+      if (item.color) {
+        btn.style.background = item.color;
+      }
+
+      if (item.glyph) {
+        const g = document.createElement('span');
+        g.className = 'shop-item-glyph';
+        g.textContent = item.glyph;
+        g.style.color = (StateIO.PLAYER_COLORS[custom.color] || StateIO.PLAYER_COLORS.blue).fill;
+        btn.appendChild(g);
+      }
+
+      if (equipped) {
+        const chk = document.createElement('span');
+        chk.className = 'shop-item-check';
+        chk.textContent = '✓';
+        btn.appendChild(chk);
+      } else if (!unlocked) {
+        const price = document.createElement('span');
+        price.className = 'shop-item-price';
+        price.innerHTML = `<span class="coin-sm" aria-hidden="true"></span> ${item.cost}`;
+        btn.appendChild(price);
+      }
+
+      btn.addEventListener('click', () => {
+        if (unlocked) {
+          custom[activeShopTab] = item.id;
+        } else if (coins >= item.cost) {
+          coins -= item.cost;
+          custom.unlocked.push(key);
+          custom[activeShopTab] = item.id;
+          StateIO.audio.playCapture(true);
+        } else {
+          return;
+        }
+        saveState();
+        renderer.setCustom(custom);
+        previewRenderer.setCustom(custom);
+        renderShop();
+      });
+
+      shopGrid.appendChild(btn);
+    }
   }
 
   function showWindow(name) {
     activeView = name;
     viewHome.hidden = name !== 'home';
-    viewMaps.hidden = name !== 'maps';
-    viewUpgrades.hidden = name !== 'upgrades';
+    viewShop.hidden = name !== 'shop';
     viewGame.hidden = name !== 'game';
 
-    if (name === 'game') {
+    if (name === 'home') {
+      refreshHomeUI();
+    } else if (name === 'shop') {
+      renderShop();
+    } else if (name === 'game') {
       renderer.resize();
     }
   }
 
-  function updateMapBadge() {
-    mapBadge.textContent = `${engine.map.name} • ${capitalize(engine.difficulty)}`;
-  }
-
   function updateHud() {
     const { total, counts } = engine.getPowerBreakdown();
-    statusText.textContent = `${counts.player} / ${total}`;
-
     const order = ['player', 'red', 'green', 'purple', 'neutral'];
     powerBar.innerHTML = '';
     for (const key of order) {
@@ -117,105 +271,101 @@
       const seg = document.createElement('div');
       seg.className = 'power-segment';
       seg.style.width = `${(count / total) * 100}%`;
-      seg.style.backgroundColor = StateIO.FACTIONS[key].fill;
+      seg.style.backgroundColor = renderer.getFactionColors(key).fill;
       powerBar.appendChild(seg);
     }
   }
 
-  function startBattle(mapId = selectedMap, diff = selectedDiff) {
-    selectedMap = mapId;
-    selectedDiff = diff;
+  function startBattle() {
     interaction.active = false;
     interaction.selectedIds = [];
     interaction.hoverId = null;
     interaction.pointerPos = null;
     canvas.classList.remove('dragging');
-    engine.reset(mapId, diff, upgrades);
-    updateMapBadge();
+    engine.reset(selectedMap, getDifficultyForLevel(level), upgrades);
     updateHud();
     showWindow('game');
   }
 
   engine.onResult = (outcome) => {
-    const rewardByDiff = { easy: 100, normal: 150, hard: 220 };
     if (outcome === 'victory') {
-      const reward = rewardByDiff[engine.difficulty] || 150;
-      wins += 1;
+      const reward = 120 + level * 20;
+      level += 1;
       coins += reward;
-      localStorage.setItem('stateio_wins', String(wins));
-      localStorage.setItem('stateio_coins', String(coins));
-      refreshHomeStats();
+      saveState();
       resultBadge.textContent = '★';
       resultBadge.classList.remove('defeat');
       resultTitle.textContent = 'Victory!';
-      resultSubtitle.textContent = `All rival nations eliminated! +${reward} coins.`;
+      resultSubtitle.textContent = `Level cleared! +${reward} coins`;
+      btnResultNext.textContent = 'Next Level';
     } else {
       coins += 25;
-      localStorage.setItem('stateio_coins', String(coins));
-      refreshHomeStats();
+      saveState();
       resultBadge.textContent = '✕';
       resultBadge.classList.add('defeat');
       resultTitle.textContent = 'Defeat';
-      resultSubtitle.textContent = 'Your forces were eliminated. +25 coins.';
+      resultSubtitle.textContent = 'Your forces were eliminated. +25 coins';
+      btnResultNext.textContent = 'Retry';
     }
     if (!resultDialog.open) {
       resultDialog.showModal();
     }
   };
 
-  // Home Window Events
-  homeDiffChoices.addEventListener('click', (e) => {
-    const btn = e.target.closest('.pill-choice');
-    if (!btn) return;
-    selectedDiff = btn.dataset.diff;
-    for (const el of homeDiffChoices.querySelectorAll('.pill-choice')) {
-      el.classList.toggle('active', el === btn);
-    }
-    refreshHomeStats();
+  // Home Events
+  homeMapSwitcher.addEventListener('click', (e) => {
+    const pill = e.target.closest('.mini-pill');
+    if (!pill) return;
+    selectedMap = pill.dataset.map;
+    saveState();
+    refreshHomeUI();
   });
 
-  btnQuickPlay.addEventListener('click', () => startBattle(selectedMap, selectedDiff));
-  btnOpenMaps.addEventListener('click', () => showWindow('maps'));
-  btnOpenUpgrades.addEventListener('click', () => {
-    refreshHomeStats();
-    showWindow('upgrades');
-  });
+  btnTapPlay.addEventListener('click', startBattle);
+  btnOpenShop.addEventListener('click', () => showWindow('shop'));
 
-  // Upgrades Window Events
-  btnUpgradesBack.addEventListener('click', () => showWindow('home'));
-  btnUpgStart.addEventListener('click', () => {
-    const cost = upgradeCost(upgrades.startUnits);
-    if (coins < cost) return;
-    coins -= cost;
+  cardUpgStart.addEventListener('click', () => {
+    const c = upgradeCost(upgrades.startUnits);
+    if (coins < c) return;
+    coins -= c;
     upgrades.startUnits += 1;
-    localStorage.setItem('stateio_coins', String(coins));
-    localStorage.setItem('stateio_upg_start', String(upgrades.startUnits));
-    refreshHomeStats();
+    saveState();
+    refreshHomeUI();
   });
-  btnUpgRegen.addEventListener('click', () => {
-    const cost = upgradeCost(upgrades.regenSpeed);
-    if (coins < cost) return;
-    coins -= cost;
+
+  cardUpgRegen.addEventListener('click', () => {
+    const c = upgradeCost(upgrades.regenSpeed);
+    if (coins < c) return;
+    coins -= c;
     upgrades.regenSpeed += 1;
-    localStorage.setItem('stateio_coins', String(coins));
-    localStorage.setItem('stateio_upg_regen', String(upgrades.regenSpeed));
-    refreshHomeStats();
+    saveState();
+    refreshHomeUI();
   });
 
-  // Maps Window Events
-  btnMapsBack.addEventListener('click', () => showWindow('home'));
+  cardUpgOffline.addEventListener('click', () => {
+    const c = upgradeCost(upgrades.offline);
+    if (coins < c) return;
+    coins -= c;
+    upgrades.offline += 1;
+    saveState();
+    refreshHomeUI();
+  });
 
-  mapGrid.addEventListener('click', (e) => {
-    const card = e.target.closest('.map-card');
-    if (!card) return;
-    selectedMap = card.dataset.map;
-    for (const el of mapGrid.querySelectorAll('.map-card')) {
-      el.classList.toggle('active', el === card);
+  // Shop Events
+  btnShopBack.addEventListener('click', () => showWindow('home'));
+  shopTabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('.shop-tab');
+    if (!tab) return;
+    activeShopTab = tab.dataset.tab;
+    for (const el of shopTabs.querySelectorAll('.shop-tab')) {
+      const isAct = el === tab;
+      el.classList.toggle('active', isAct);
+      el.setAttribute('aria-selected', String(isAct));
     }
-    startBattle(selectedMap, selectedDiff);
+    renderShop();
   });
 
-  // Battle Window Pointer Controls
+  // Battle Pointer Controls
   canvas.addEventListener('pointerdown', (e) => {
     if (activeView !== 'game' || engine.status !== 'playing') return;
     canvas.setPointerCapture(e.pointerId);
@@ -264,8 +414,7 @@
 
   // Battle HUD Controls
   btnBackHome.addEventListener('click', () => showWindow('home'));
-  btnRestart.addEventListener('click', () => startBattle(selectedMap, selectedDiff));
-  btnHelp.addEventListener('click', () => helpDialog.showModal());
+  btnRestart.addEventListener('click', startBattle);
 
   btnSpeed.addEventListener('click', () => {
     engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : 1;
@@ -282,46 +431,20 @@
     iconSoundOff.classList.toggle('hidden', on);
   });
 
-  btnFullscreen.addEventListener('click', () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
+  // Result Dialog
+  btnResultNext.addEventListener('click', () => {
+    resultDialog.close('next');
+    startBattle();
   });
 
-  // Result Dialog Controls
-  btnResultReplay.addEventListener('click', () => {
-    resultDialog.close('replay');
-    startBattle(selectedMap, selectedDiff);
+  btnResultHome.addEventListener('click', () => {
+    resultDialog.close('home');
+    showWindow('home');
   });
 
-  btnResultMaps.addEventListener('click', () => {
-    resultDialog.close('maps');
-    showWindow('maps');
+  resultDialog.addEventListener('close', () => {
+    resultDialog.returnValue = '';
   });
-
-  for (const dlg of [resultDialog, helpDialog]) {
-    dlg.addEventListener('close', () => {
-      dlg.returnValue = '';
-    });
-  }
-
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
-    const outside = (e, dialog) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
-      let pressedOutside = false;
-      dialog.addEventListener('pointerdown', (e) => {
-        pressedOutside = outside(e, dialog);
-      });
-      dialog.addEventListener('pointerup', (e) => {
-        if (pressedOutside && outside(e, dialog)) dialog.close();
-      });
-    }
-  }
 
   // Main Loop
   let lastTime = performance.now();
@@ -331,7 +454,7 @@
     const dt = (now - lastTime) / 1000;
     lastTime = now;
 
-    if (activeView === 'game' && !helpDialog.open && !resultDialog.open) {
+    if (activeView === 'game' && !resultDialog.open) {
       engine.update(dt);
       renderer.render(engine, interaction);
 
@@ -347,9 +470,10 @@
 
   global.addEventListener('resize', () => {
     if (activeView === 'game') renderer.resize();
+    else if (activeView === 'home') refreshHomeUI();
+    else if (activeView === 'shop') renderShop();
   });
 
-  refreshHomeStats();
   showWindow('home');
   requestAnimationFrame(frame);
 })(window);
