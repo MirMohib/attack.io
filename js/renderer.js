@@ -151,8 +151,35 @@
         for (const srcId of interaction.selectedIds) {
           const src = engine.regionById.get(srcId);
           if (!src || src.id === interaction.hoverId) continue;
-          this.drawAimArrow(ctx, src.center[0], src.center[1], endX, endY, pCol);
+          const pts = targetRegion
+            ? [src.center, ...engine.computeWaypoints(src.center, targetRegion.center)]
+            : [src.center, [endX, endY]];
+          this.drawAimPath(ctx, pts, pCol);
         }
+      }
+
+      // 4b. Impassable obstacles (mountains)
+      for (const obs of map.obstacles || []) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Mountain peak glyph
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(obs.x - 10, obs.y + 7);
+        ctx.lineTo(obs.x - 2, obs.y - 8);
+        ctx.lineTo(obs.x + 3, obs.y + 1);
+        ctx.lineTo(obs.x + 7, obs.y - 5);
+        ctx.lineTo(obs.x + 12, obs.y + 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
 
       // 5. Marching unit streams (with custom fighter shape for player)
@@ -173,6 +200,17 @@
         }
       }
 
+      // 5b. Particles (capture & clash bursts)
+      for (const p of engine.particles || []) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.restore();
+      }
+
       // 6. Territory hub circles (building shape + troop count)
       for (const r of engine.regions) {
         this.drawHub(ctx, r, interaction);
@@ -190,27 +228,32 @@
       ctx.closePath();
     }
 
-    drawAimArrow(ctx, x1, y1, x2, y2, color) {
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const len = Math.hypot(dx, dy);
-      if (len < 12) return;
+    drawAimPath(ctx, pts, color) {
+      if (pts.length < 2) return;
+      const last = pts[pts.length - 1];
+      const prev = pts[pts.length - 2];
+      const dx = last[0] - prev[0];
+      const dy = last[1] - prev[1];
+      if (Math.hypot(dx, dy) < 12 && pts.length === 2) return;
 
       ctx.save();
       ctx.strokeStyle = color;
       ctx.lineWidth = 7;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i][0], pts[i][1]);
+      }
       ctx.stroke();
 
       const angle = Math.atan2(dy, dx);
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.moveTo(x2, y2);
-      ctx.lineTo(x2 - 16 * Math.cos(angle - 0.5), y2 - 16 * Math.sin(angle - 0.5));
-      ctx.lineTo(x2 - 16 * Math.cos(angle + 0.5), y2 - 16 * Math.sin(angle + 0.5));
+      ctx.moveTo(last[0], last[1]);
+      ctx.lineTo(last[0] - 16 * Math.cos(angle - 0.5), last[1] - 16 * Math.sin(angle - 0.5));
+      ctx.lineTo(last[0] - 16 * Math.cos(angle + 0.5), last[1] - 16 * Math.sin(angle + 0.5));
       ctx.closePath();
       ctx.fill();
       ctx.restore();
@@ -259,6 +302,21 @@
         ctx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2.8;
+        ctx.stroke();
+      }
+
+      // Territory archetype ring (factory = gold ring, fort = armor ring)
+      if (region.archetype === 'factory') {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      } else if (region.archetype === 'fort') {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
         ctx.stroke();
       }
 

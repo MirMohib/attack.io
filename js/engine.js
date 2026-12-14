@@ -13,6 +13,7 @@
       this.difficulty = difficulty;
       this.upgrades = upgrades;
       this.speedMultiplier = 1;
+      this.deployRatio = 0.5;
       this.reset(mapId, difficulty, upgrades);
     }
 
@@ -25,6 +26,7 @@
       this.regionById = new Map(this.regions.map((r) => [r.id, r]));
       this.streams = [];
       this.units = [];
+      this.particles = [];
       this.growthAccum = 0;
       this.aiAccum = 0;
       this.status = 'playing'; // 'playing' | 'victory' | 'defeat'
@@ -34,6 +36,7 @@
       // Apply Starting Units upgrade to player's base region(s)
       for (const r of this.regions) {
         r._growth = 0;
+        r._armorBuffer = 0;
         r.combatPauseTimer = 0;
         if (r.owner === 'player') {
           r.troops += (this.upgrades.startUnits || 0) * 5;
@@ -56,7 +59,36 @@
       return null;
     }
 
-    dispatchTroops(fromId, toId) {
+    computeWaypoints(fromCenter, toCenter) {
+      const obstacles = this.map.obstacles || [];
+      const x1 = fromCenter[0];
+      const y1 = fromCenter[1];
+      const x2 = toCenter[0];
+      const y2 = toCenter[1];
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1) return [toCenter];
+
+      for (const obs of obstacles) {
+        const t = Math.max(0, Math.min(1, ((obs.x - x1) * dx + (obs.y - y1) * dy) / lenSq));
+        const px = x1 + t * dx;
+        const py = y1 + t * dy;
+        const dist = Math.hypot(obs.x - px, obs.y - py);
+        const safeR = obs.r + 14;
+        if (dist < safeR && t > 0.05 && t < 0.95) {
+          const len = Math.sqrt(lenSq);
+          const nx = -dy / len;
+          const ny = dx / len;
+          const side = (px - obs.x) * nx + (py - obs.y) * ny >= 0 ? 1 : -1;
+          const wp = [obs.x + nx * side * (safeR + 10), obs.y + ny * side * (safeR + 10)];
+          return [wp, toCenter];
+        }
+      }
+      return [toCenter];
+    }
+
+    dispatchTroops(fromId, toId, ratioOverride) {
       if (this.status !== 'playing') return false;
       if (fromId === toId) return false;
       const from = this.regionById.get(fromId);
@@ -64,31 +96,32 @@
       if (!from || !to) return false;
       if (from.owner === 'neutral' || from.troops < 2) return false;
 
-      const sendCount = Math.max(1, Math.floor(from.troops * 0.5));
+      const ratio = ratioOverride ?? (from.owner === 'player' ? this.deployRatio : 0.5);
+      const sendCount = ratio >= 1
+        ? Math.max(1, from.troops - 1)
+        : Math.max(1, Math.floor(from.troops * ratio));
       from.troops -= sendCount;
 
-      const dx = to.center[0] - from.center[0];
-      const dy = to.center[1] - from.center[1];
+      const waypoints = this.computeWaypoints(from.center, to.center);
+      const firstTarget = waypoints[0];
+      const dx = firstTarget[0] - from.center[0];
+      const dy = firstTarget[1] - from.center[1];
       const dist = Math.hypot(dx, dy) || 1;
       const nx = dx / dist;
       const ny = dy / dist;
-      const perpX = -ny;
-      const perpY = nx;
 
       this.streams.push({
         owner: from.owner,
         fromId: from.id,
         fromCenter: from.center,
         toId: to.id,
-        toCenter: to.center,
+        waypoints,
         nx,
         ny,
-        perpX,
-        perpY,
-        dist,
+        perpX: -ny,
+        perpY: nx,
         remaining: sendCount,
         emitTimer: 0,
-        laneIndex: 0,
       });
       from.combatPauseTimer = 0.65;
 
@@ -115,7 +148,8 @@
         }
         if (r.owner === 'neutral') continue;
         if (r.troops < r.maxTroops) {
-          const rate = r.owner === 'player' ? cfg.growthRate * playerRegenMult : cfg.growthRate;
+          const archMult = r.archetype === 'factory' ? 1.65 : 1;
+          const rate = (r.owner === 'player' ? cfg.growthRate * playerRegenMult : cfg.growthRate) * archMult;
           r._growth += dt * rate;
           if (r._growth >= 1) {
             const add = Math.floor(r._growth);
@@ -132,20 +166,22 @@
         if (srcRegion) srcRegion.combatPauseTimer = Math.max(srcRegion.combatPauseTimer, 0.35);
         s.emitTimer -= dt;
         while (s.remaining > 0 && s.emitTimer <= 0) {
-          // Emit a small row of up to 3 soldiers at once
           const batch = Math.min(3, s.remaining);
           for (let b = 0; b < batch; b++) {
             const laneOffset = (b - (batch - 1) / 2) * 8;
+            const sx = s.fromCenter[0] + s.perpX * laneOffset;
+            const sy = s.fromCenter[1] + s.perpY * laneOffset;
+            const wp0 = s.waypoints[0];
+            const d0 = Math.hypot(wp0[0] - sx, wp0[1] - sy) || 1;
             this.units.push({
               owner: s.owner,
               toId: s.toId,
-              x: s.fromCenter[0] + s.perpX * laneOffset,
-              y: s.fromCenter[1] + s.perpY * laneOffset,
-              nx: s.nx,
-              ny: s.ny,
-              targetX: s.toCenter[0],
-              targetY: s.toCenter[1],
-              remainingDist: s.dist,
+              x: sx,
+              y: sy,
+              nx: (wp0[0] - sx) / d0,
+              ny: (wp0[1] - sy) / d0,
+              waypoints: s.waypoints,
+              wpIndex: 0,
               speed: 175,
               amount: 1,
             });
@@ -158,18 +194,62 @@
         }
       }
 
-      // 3. Move marching units and resolve arrivals
+      // 3. Move marching units and advance waypoints
       for (let i = this.units.length - 1; i >= 0; i--) {
         const u = this.units[i];
         const step = u.speed * dt;
-        u.x += u.nx * step;
-        u.y += u.ny * step;
-        u.remainingDist -= step;
+        const targetPt = u.waypoints[u.wpIndex];
+        const dx = targetPt[0] - u.x;
+        const dy = targetPt[1] - u.y;
+        const dist = Math.hypot(dx, dy);
 
-        if (u.remainingDist <= 14) {
-          this.resolveArrival(u);
-          this.units.splice(i, 1);
+        if (dist <= Math.max(14, step)) {
+          if (u.wpIndex < u.waypoints.length - 1) {
+            u.wpIndex += 1;
+            const nextPt = u.waypoints[u.wpIndex];
+            const nd = Math.hypot(nextPt[0] - u.x, nextPt[1] - u.y) || 1;
+            u.nx = (nextPt[0] - u.x) / nd;
+            u.ny = (nextPt[1] - u.y) / nd;
+          } else {
+            this.resolveArrival(u);
+            this.units.splice(i, 1);
+          }
+        } else {
+          u.nx = dx / dist;
+          u.ny = dy / dist;
+          u.x += u.nx * step;
+          u.y += u.ny * step;
         }
+      }
+
+      // 3b. Mid-air 1-to-1 path interception between opposing units
+      for (let i = this.units.length - 1; i >= 0; i--) {
+        const u1 = this.units[i];
+        if (!u1 || u1._dead) continue;
+        for (let j = i - 1; j >= 0; j--) {
+          const u2 = this.units[j];
+          if (!u2 || u2._dead || u1.owner === u2.owner) continue;
+          const dx = u1.x - u2.x;
+          const dy = u1.y - u2.y;
+          if (dx * dx + dy * dy <= 100) {
+            u1._dead = true;
+            u2._dead = true;
+            this.spawnParticles((u1.x + u2.x) * 0.5, (u1.y + u2.y) * 0.5, '#ffffff', 3);
+            break;
+          }
+        }
+      }
+      if (this.units.some((u) => u._dead)) {
+        this.units = this.units.filter((u) => !u._dead);
+      }
+
+      // 3c. Update particles
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) this.particles.splice(i, 1);
       }
 
       // 4. AI decision tick
@@ -183,6 +263,24 @@
       this.checkOutcome();
     }
 
+    spawnParticles(x, y, color, count = 10) {
+      if (this.particles.length > 120) return;
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 35 + Math.random() * 65;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 0.35 + Math.random() * 0.2,
+          maxLife: 0.55,
+          color,
+          size: 2.5 + Math.random() * 2,
+        });
+      }
+    }
+
     resolveArrival(unit) {
       const target = this.regionById.get(unit.toId);
       if (!target) return;
@@ -191,15 +289,27 @@
         target.troops += unit.amount;
       } else {
         target.combatPauseTimer = 0.65;
-        target.troops -= unit.amount;
+        let dmg = unit.amount;
+        if (target.archetype === 'fort') {
+          target._armorBuffer += unit.amount * 0.67;
+          dmg = Math.floor(target._armorBuffer);
+          target._armorBuffer -= dmg;
+        }
+        target.troops -= dmg;
         if (target.troops < 0) {
           const prevOwner = target.owner;
           target.owner = unit.owner;
           target.troops = Math.abs(target.troops);
           target.capturePulse = 1;
           target._growth = 0;
+          target._armorBuffer = 0;
+          const col = (StateIO.FACTIONS[unit.owner] || StateIO.FACTIONS.player).fill;
+          this.spawnParticles(target.center[0], target.center[1], col, 14);
           if (unit.owner === 'player' || prevOwner === 'player') {
             StateIO.audio.playCapture(unit.owner === 'player');
+            if (unit.owner === 'player' && global.navigator?.vibrate) {
+              global.navigator.vibrate(20);
+            }
           }
         }
       }

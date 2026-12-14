@@ -35,6 +35,7 @@
   const canvas = document.getElementById('game-canvas');
   const powerBar = document.getElementById('power-bar');
   const btnBackHome = document.getElementById('btn-back-home');
+  const btnRatio = document.getElementById('btn-ratio');
   const btnSpeed = document.getElementById('btn-speed');
   const btnRestart = document.getElementById('btn-restart');
   const btnSound = document.getElementById('btn-sound');
@@ -289,14 +290,17 @@
 
   engine.onResult = (outcome) => {
     if (outcome === 'victory') {
-      const reward = 120 + level * 20;
+      const isChest = level % 4 === 0;
+      const reward = 120 + level * 20 + (isChest ? 250 : 0);
       level += 1;
       coins += reward;
       saveState();
-      resultBadge.textContent = '★';
+      resultBadge.textContent = isChest ? '🎁' : '★';
       resultBadge.classList.remove('defeat');
-      resultTitle.textContent = 'Victory!';
-      resultSubtitle.textContent = `Level cleared! +${reward} coins`;
+      resultTitle.textContent = isChest ? 'Chest Unlocked!' : 'Victory!';
+      resultSubtitle.textContent = isChest
+        ? `Level Chest bonus! +${reward} coins`
+        : `Level cleared! +${reward} coins`;
       btnResultNext.textContent = 'Next Level';
     } else {
       coins += 25;
@@ -415,6 +419,13 @@
   // Battle HUD Controls
   btnBackHome.addEventListener('click', () => showWindow('home'));
   btnRestart.addEventListener('click', startBattle);
+
+  btnRatio.addEventListener('click', () => {
+    engine.deployRatio = engine.deployRatio === 0.5 ? 1.0 : 0.5;
+    const isAll = engine.deployRatio === 1.0;
+    btnRatio.textContent = isAll ? '100%' : '50%';
+    btnRatio.setAttribute('aria-pressed', String(isAll));
+  });
 
   btnSpeed.addEventListener('click', () => {
     engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : 1;
