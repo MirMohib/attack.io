@@ -2,9 +2,9 @@
   const StateIO = (global.StateIO = global.StateIO || {});
 
   const DIFFICULTY = {
-    easy: { aiInterval: 2.3, growthRate: 1.5, passChance: 0.3 },
-    normal: { aiInterval: 1.35, growthRate: 1.85, passChance: 0.1 },
-    hard: { aiInterval: 0.8, growthRate: 2.1, passChance: 0.0 },
+    easy: { aiInterval: 3.1, growthRate: 1.85, aiGrowthRate: 1.25, passChance: 0.35 },
+    normal: { aiInterval: 2.3, growthRate: 1.85, aiGrowthRate: 1.45, passChance: 0.2 },
+    hard: { aiInterval: 1.65, growthRate: 1.85, aiGrowthRate: 1.65, passChance: 0.08 },
   };
 
   class GameEngine {
@@ -149,7 +149,8 @@
         if (r.owner === 'neutral') continue;
         if (r.troops < r.maxTroops) {
           const archMult = r.archetype === 'factory' ? 1.65 : 1;
-          const rate = (r.owner === 'player' ? cfg.growthRate * playerRegenMult : cfg.growthRate) * archMult;
+          const baseRate = r.owner === 'player' ? cfg.growthRate * playerRegenMult : cfg.aiGrowthRate;
+          const rate = baseRate * archMult;
           r._growth += dt * rate;
           if (r._growth >= 1) {
             const add = Math.floor(r._growth);

@@ -109,8 +109,8 @@
   let activeShopTab = 'building';
 
   function getDifficultyForLevel(lvl) {
-    if (lvl <= 2) return 'easy';
-    if (lvl <= 6) return 'normal';
+    if (lvl <= 4) return 'easy';
+    if (lvl <= 10) return 'normal';
     return 'hard';
   }
 

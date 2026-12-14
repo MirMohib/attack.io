@@ -89,24 +89,24 @@
 
     // Interlocking shared-vertex polygons for a cohesive Europe map
     const regions = [
-      makeRegion('benelux', 'Benelux', [[318, 222], [352, 175], [405, 168], [410, 235], [348, 256]], 'purple', 24),
-      makeRegion('hanover', 'Hanover', [[405, 168], [418, 122], [500, 118], [502, 195], [410, 235]], 'neutral', 35),
-      makeRegion('prussia', 'Prussia', [[500, 118], [568, 98], [638, 92], [645, 162], [532, 182], [502, 195]], 'purple', 42),
-      makeRegion('rhineland', 'Rhineland', [[348, 256], [410, 235], [435, 272], [435, 325], [358, 332]], 'neutral', 30),
-      makeRegion('saxony', 'Saxony', [[410, 235], [502, 195], [532, 182], [535, 265], [468, 272], [435, 272]], 'neutral', 40, 'factory'),
-      makeRegion('poland_w', 'Pomerania', [[532, 182], [645, 162], [652, 248], [568, 255], [535, 265]], 'neutral', 45),
-      makeRegion('poland_e', 'Mazovia', [[638, 92], [728, 138], [718, 282], [652, 248], [645, 162]], 'red', 52),
-      makeRegion('bavaria', 'Bavaria', [[358, 332], [435, 325], [472, 335], [468, 368], [435, 395], [362, 395]], 'neutral', 35),
-      makeRegion('bohemia', 'Bohemia', [[435, 272], [468, 272], [535, 265], [568, 255], [572, 335], [472, 335], [435, 325]], 'neutral', 45, 'fort'),
-      makeRegion('galicia', 'Galicia', [[568, 255], [652, 248], [672, 275], [665, 345], [572, 335]], 'neutral', 40),
-      makeRegion('switz', 'Alps', [[345, 395], [362, 395], [435, 395], [438, 448], [365, 455]], 'neutral', 30),
-      makeRegion('austria', 'Austria', [[435, 395], [468, 368], [472, 335], [572, 335], [558, 418], [468, 438], [438, 448]], 'neutral', 45),
-      makeRegion('hungary', 'Hungary', [[572, 335], [665, 345], [660, 435], [558, 418]], 'neutral', 40, 'factory'),
-      makeRegion('piedmont', 'Piedmont', [[365, 455], [438, 448], [468, 438], [478, 512], [418, 512], [382, 495]], 'neutral', 30),
+      makeRegion('benelux', 'Benelux', [[318, 222], [352, 175], [405, 168], [410, 235], [348, 256]], 'neutral', 18),
+      makeRegion('hanover', 'Hanover', [[405, 168], [418, 122], [500, 118], [502, 195], [410, 235]], 'neutral', 22),
+      makeRegion('prussia', 'Prussia', [[500, 118], [568, 98], [638, 92], [645, 162], [532, 182], [502, 195]], 'purple', 35),
+      makeRegion('rhineland', 'Rhineland', [[348, 256], [410, 235], [435, 272], [435, 325], [358, 332]], 'neutral', 20),
+      makeRegion('saxony', 'Saxony', [[410, 235], [502, 195], [532, 182], [535, 265], [468, 272], [435, 272]], 'neutral', 25, 'factory'),
+      makeRegion('poland_w', 'Pomerania', [[532, 182], [645, 162], [652, 248], [568, 255], [535, 265]], 'neutral', 24),
+      makeRegion('poland_e', 'Mazovia', [[638, 92], [728, 138], [718, 282], [652, 248], [645, 162]], 'red', 36),
+      makeRegion('bavaria', 'Bavaria', [[358, 332], [435, 325], [472, 335], [468, 368], [435, 395], [362, 395]], 'neutral', 22),
+      makeRegion('bohemia', 'Bohemia', [[435, 272], [468, 272], [535, 265], [568, 255], [572, 335], [472, 335], [435, 325]], 'neutral', 28, 'fort'),
+      makeRegion('galicia', 'Galicia', [[568, 255], [652, 248], [672, 275], [665, 345], [572, 335]], 'neutral', 24),
+      makeRegion('switz', 'Alps', [[345, 395], [362, 395], [435, 395], [438, 448], [365, 455]], 'neutral', 18),
+      makeRegion('austria', 'Austria', [[435, 395], [468, 368], [472, 335], [572, 335], [558, 418], [468, 438], [438, 448]], 'neutral', 22),
+      makeRegion('hungary', 'Hungary', [[572, 335], [665, 345], [660, 435], [558, 418]], 'neutral', 20, 'factory'),
+      makeRegion('piedmont', 'Piedmont', [[365, 455], [438, 448], [468, 438], [478, 512], [418, 512], [382, 495]], 'neutral', 18),
       makeRegion('adriatic', 'Dalmatia', [[468, 438], [558, 418], [612, 428], [625, 522], [532, 505], [478, 512]], 'player', 58),
-      makeRegion('rome', 'Latium', [[418, 512], [478, 512], [525, 592], [475, 595], [448, 588]], 'neutral', 35),
-      makeRegion('sardinia', 'Sardinia', [[348, 530], [392, 530], [392, 608], [348, 608]], 'green', 38),
-      makeRegion('naples', 'Naples', [[475, 595], [525, 592], [560, 620], [545, 675], [468, 665]], 'neutral', 35),
+      makeRegion('rome', 'Latium', [[418, 512], [478, 512], [525, 592], [475, 595], [448, 588]], 'neutral', 20),
+      makeRegion('sardinia', 'Sardinia', [[348, 530], [392, 530], [392, 608], [348, 608]], 'green', 34),
+      makeRegion('naples', 'Naples', [[475, 595], [525, 592], [560, 620], [545, 675], [468, 665]], 'neutral', 22),
     ];
 
     const obstacles = [
@@ -125,22 +125,22 @@
     ];
 
     const regions = [
-      makeRegion('nw', 'Cascadia', [[110, 140], [245, 140], [235, 255], [100, 245]], 'player', 48),
-      makeRegion('ca', 'California', [[95, 245], [210, 255], [215, 435], [125, 445], [85, 345]], 'neutral', 35),
-      makeRegion('rockies', 'Rockies', [[245, 140], [385, 140], [380, 285], [235, 285]], 'neutral', 40),
-      makeRegion('sw', 'Southwest', [[210, 285], [360, 285], [365, 470], [215, 455]], 'neutral', 35),
-      makeRegion('dakota', 'Northern Plains', [[385, 140], [535, 140], [535, 265], [380, 265]], 'purple', 45),
-      makeRegion('central', 'Heartland', [[380, 265], [545, 265], [545, 395], [365, 395]], 'neutral', 42, 'factory'),
-      makeRegion('texas', 'Texas', [[365, 395], [530, 395], [515, 575], [405, 575], [365, 470]], 'green', 46),
-      makeRegion('lakes', 'Great Lakes', [[535, 150], [685, 165], [670, 285], [535, 275]], 'neutral', 40),
-      makeRegion('midwest', 'Ohio Valley', [[545, 275], [685, 285], [675, 405], [545, 395]], 'neutral', 38, 'fort'),
-      makeRegion('delta', 'Delta', [[530, 395], [655, 405], [655, 535], [520, 535]], 'neutral', 32),
-      makeRegion('appalachia', 'Appalachia', [[675, 285], [790, 285], [775, 415], [665, 405]], 'neutral', 36),
-      makeRegion('southeast', 'Southeast', [[655, 405], [790, 415], [775, 525], [655, 525]], 'neutral', 40),
-      makeRegion('florida', 'Florida', [[720, 525], [795, 525], [820, 645], [755, 645]], 'red', 44),
-      makeRegion('midatl', 'Mid-Atlantic', [[685, 195], [815, 195], [815, 295], [675, 285]], 'neutral', 35),
-      makeRegion('ny', 'New York', [[735, 130], [845, 130], [835, 215], [730, 210]], 'red', 48),
-      makeRegion('ne', 'New England', [[845, 110], [925, 105], [910, 225], [835, 215]], 'neutral', 30),
+      makeRegion('nw', 'Cascadia', [[110, 140], [245, 140], [235, 255], [100, 245]], 'player', 54),
+      makeRegion('ca', 'California', [[95, 245], [210, 255], [215, 435], [125, 445], [85, 345]], 'neutral', 20),
+      makeRegion('rockies', 'Rockies', [[245, 140], [385, 140], [380, 285], [235, 285]], 'neutral', 22),
+      makeRegion('sw', 'Southwest', [[210, 285], [360, 285], [365, 470], [215, 455]], 'neutral', 20),
+      makeRegion('dakota', 'Northern Plains', [[385, 140], [535, 140], [535, 265], [380, 265]], 'purple', 36),
+      makeRegion('central', 'Heartland', [[380, 265], [545, 265], [545, 395], [365, 395]], 'neutral', 24, 'factory'),
+      makeRegion('texas', 'Texas', [[365, 395], [530, 395], [515, 575], [405, 575], [365, 470]], 'green', 36),
+      makeRegion('lakes', 'Great Lakes', [[535, 150], [685, 165], [670, 285], [535, 275]], 'neutral', 22),
+      makeRegion('midwest', 'Ohio Valley', [[545, 275], [685, 285], [675, 405], [545, 395]], 'neutral', 24, 'fort'),
+      makeRegion('delta', 'Delta', [[530, 395], [655, 405], [655, 535], [520, 535]], 'neutral', 20),
+      makeRegion('appalachia', 'Appalachia', [[675, 285], [790, 285], [775, 415], [665, 405]], 'neutral', 22),
+      makeRegion('southeast', 'Southeast', [[655, 405], [790, 415], [775, 525], [655, 525]], 'neutral', 22),
+      makeRegion('florida', 'Florida', [[720, 525], [795, 525], [820, 645], [755, 645]], 'neutral', 20),
+      makeRegion('midatl', 'Mid-Atlantic', [[685, 195], [815, 195], [815, 295], [675, 285]], 'neutral', 20),
+      makeRegion('ny', 'New York', [[735, 130], [845, 130], [835, 215], [730, 210]], 'red', 38),
+      makeRegion('ne', 'New England', [[845, 110], [925, 105], [910, 225], [835, 215]], 'neutral', 18),
     ];
 
     const obstacles = [
@@ -236,19 +236,19 @@
 
     const regions = cells.map((cell, idx) => {
       let owner = 'neutral';
-      let troops = 25 + Math.floor(Math.random() * 25);
+      let troops = 16 + Math.floor(Math.random() * 14);
       if (idx === playerIdx) {
         owner = 'player';
-        troops = 50;
+        troops = 54;
       } else if (idx === redIdx) {
         owner = 'red';
-        troops = 50;
+        troops = 36;
       } else if (idx === greenIdx) {
         owner = 'green';
-        troops = 45;
+        troops = 34;
       } else if (idx === purpleIdx) {
         owner = 'purple';
-        troops = 45;
+        troops = 34;
       }
       const archetype = idx % 7 === 3 ? 'factory' : idx % 9 === 5 ? 'fort' : 'standard';
       return makeRegion(`rand_${idx}`, `State ${idx + 1}`, cell.poly, owner, troops, archetype);
