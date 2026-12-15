@@ -177,30 +177,6 @@
         }
       }
 
-      // 4b. Impassable obstacles (mountains)
-      for (const obs of map.obstacles || []) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
-
-        // Mountain peak glyph
-        ctx.fillStyle = '#475569';
-        ctx.beginPath();
-        ctx.moveTo(obs.x - 10, obs.y + 7);
-        ctx.lineTo(obs.x - 2, obs.y - 8);
-        ctx.lineTo(obs.x + 3, obs.y + 1);
-        ctx.lineTo(obs.x + 7, obs.y - 5);
-        ctx.lineTo(obs.x + 12, obs.y + 7);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
       // 5. Marching unit streams (with custom fighter shape for player)
       for (const u of engine.units) {
         const faction = this.getFactionColors(u.owner);
@@ -321,21 +297,6 @@
         ctx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2.8;
-        ctx.stroke();
-      }
-
-      // Territory archetype ring (factory = gold ring, fort = armor ring)
-      if (region.archetype === 'factory') {
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-      } else if (region.archetype === 'fort') {
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 3;
         ctx.stroke();
       }
 

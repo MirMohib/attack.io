@@ -109,11 +109,7 @@
       makeRegion('naples', 'Naples', [[475, 595], [525, 592], [560, 620], [545, 675], [468, 665]], 'neutral', 22),
     ];
 
-    const obstacles = [
-      { x: 405, y: 422, r: 22, label: 'Alps' },
-    ];
-
-    return { id: 'europe', name: 'Europe', width: 1000, height: 720, backdrop, regions, obstacles };
+    return { id: 'europe', name: 'Europe', width: 1000, height: 720, backdrop, regions, obstacles: [] };
   }
 
   function buildUSAMap() {
@@ -143,11 +139,7 @@
       makeRegion('ne', 'New England', [[845, 110], [925, 105], [910, 225], [835, 215]], 'neutral', 18),
     ];
 
-    const obstacles = [
-      { x: 375, y: 280, r: 24, label: 'Rockies' },
-    ];
-
-    return { id: 'usa', name: 'USA', width: 1000, height: 700, backdrop, regions, obstacles };
+    return { id: 'usa', name: 'USA', width: 1000, height: 700, backdrop, regions, obstacles: [] };
   }
 
   // Half-plane polygon clipper for clean Voronoi cell generation
@@ -275,10 +267,6 @@
 
     assignFactions(regions, rng, 56, 36);
 
-    const obstacles = isLarge
-      ? [{ x: W * 0.5 + (rng() - 0.5) * 120, y: H * 0.5 + (rng() - 0.5) * 90, r: 24, label: 'Peak' }]
-      : [];
-
     return {
       id: isLarge ? 'world_large' : 'random',
       name: isLarge ? 'Grand World' : 'World',
@@ -286,7 +274,7 @@
       height: H,
       backdrop: [],
       regions,
-      obstacles,
+      obstacles: [],
     };
   }
 

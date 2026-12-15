@@ -67,31 +67,6 @@
     }
 
     computeWaypoints(fromCenter, toCenter) {
-      const obstacles = this.map.obstacles || [];
-      const x1 = fromCenter[0];
-      const y1 = fromCenter[1];
-      const x2 = toCenter[0];
-      const y2 = toCenter[1];
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const lenSq = dx * dx + dy * dy;
-      if (lenSq < 1) return [toCenter];
-
-      for (const obs of obstacles) {
-        const t = Math.max(0, Math.min(1, ((obs.x - x1) * dx + (obs.y - y1) * dy) / lenSq));
-        const px = x1 + t * dx;
-        const py = y1 + t * dy;
-        const dist = Math.hypot(obs.x - px, obs.y - py);
-        const safeR = obs.r + 14;
-        if (dist < safeR && t > 0.05 && t < 0.95) {
-          const len = Math.sqrt(lenSq);
-          const nx = -dy / len;
-          const ny = dx / len;
-          const side = (px - obs.x) * nx + (py - obs.y) * ny >= 0 ? 1 : -1;
-          const wp = [obs.x + nx * side * (safeR + 10), obs.y + ny * side * (safeR + 10)];
-          return [wp, toCenter];
-        }
-      }
       return [toCenter];
     }
 
