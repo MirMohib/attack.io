@@ -5,7 +5,6 @@
   const viewShop = document.getElementById('view-shop');
   const viewGame = document.getElementById('view-game');
 
-  const homeMapSwitcher = document.getElementById('home-map-switcher');
   const homeLevelLabel = document.getElementById('home-level-label');
   const captureTrack = document.getElementById('capture-track');
   const homeCoins = document.getElementById('home-coins');
@@ -57,7 +56,6 @@
   const modResetSave = document.getElementById('mod-reset-save');
 
   // Persistent Player State
-  let selectedMap = localStorage.getItem('stateio_map') || 'europe';
   let level = Number(localStorage.getItem('stateio_level') || 1);
   let coins = Number(localStorage.getItem('stateio_coins') || 120);
   const upgrades = {
@@ -117,7 +115,7 @@
   let activeView = 'home';
   let activeShopTab = 'building';
 
-  const engine = new StateIO.GameEngine(selectedMap, level, upgrades);
+  const engine = new StateIO.GameEngine(level, upgrades);
   const renderer = new StateIO.GameRenderer(canvas);
   const previewRenderer = new StateIO.GameRenderer(previewCanvas);
   renderer.setCustom(custom);
@@ -136,7 +134,6 @@
   }
 
   function saveState() {
-    localStorage.setItem('stateio_map', selectedMap);
     localStorage.setItem('stateio_level', String(level));
     localStorage.setItem('stateio_coins', String(coins));
     localStorage.setItem('stateio_upg_start', String(upgrades.startUnits));
@@ -156,10 +153,6 @@
     segs.forEach((seg, idx) => {
       seg.classList.toggle('filled', idx < progress);
     });
-
-    for (const pill of homeMapSwitcher.querySelectorAll('.mini-pill')) {
-      pill.classList.toggle('active', pill.dataset.map === selectedMap);
-    }
 
     // Upgrade card stats
     statStartUnits.textContent = String(58 + upgrades.startUnits * 5);
@@ -183,7 +176,7 @@
     cardUpgOffline.disabled = coins < c3;
 
     if (activeView === 'home') {
-      engine.reset(selectedMap, level, upgrades);
+      engine.reset(level, upgrades);
       previewRenderer.setCustom(custom);
       previewRenderer.resize();
       previewRenderer.render(engine, null);
@@ -286,7 +279,7 @@
     interaction.lastEnteredId = null;
     interaction.pointerPos = null;
     canvas.classList.remove('dragging');
-    engine.reset(selectedMap, level, upgrades);
+    engine.reset(level, upgrades);
     updateHud();
     showWindow('game');
   }
@@ -320,14 +313,6 @@
   };
 
   // Home Events
-  homeMapSwitcher.addEventListener('click', (e) => {
-    const pill = e.target.closest('.mini-pill');
-    if (!pill) return;
-    selectedMap = pill.dataset.map;
-    saveState();
-    refreshHomeUI();
-  });
-
   btnTapPlay.addEventListener('click', startBattle);
   btnOpenShop.addEventListener('click', () => showWindow('shop'));
 

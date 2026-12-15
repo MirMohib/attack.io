@@ -708,14 +708,10 @@ dialog::backdrop {
   .home-top {
     grid-template-columns: 1fr auto;
     grid-template-areas:
-      "maps coins"
+      ". coins"
       "level level";
     padding: calc(12px + env(safe-area-inset-top)) 14px 0;
     row-gap: 10px;
-  }
-
-  .map-switcher {
-    grid-area: maps;
   }
 
   .home-top .home-top-right {

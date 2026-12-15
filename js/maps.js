@@ -175,23 +175,71 @@
     return out;
   }
 
-  function buildRandomMap() {
-    const W = 1000;
-    const H = 700;
-    const cols = 5;
-    const rows = 4;
-    const padX = 110;
-    const padY = 95;
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function assignFactions(regions, rng, playerTroops, aiTroops) {
+    // Pick 4 spatially separated regions using seeded rng
+    for (const r of regions) {
+      if (r.owner !== 'neutral') {
+        r.owner = 'neutral';
+        r.troops = 18 + Math.floor(rng() * 10);
+      }
+    }
+    const ordered = regions.slice().sort((a, b) => a.center[0] + a.center[1] - (b.center[0] + b.center[1]));
+    const n = ordered.length;
+    const candidates = [
+      ordered[Math.floor(rng() * Math.min(3, n))],
+      ordered[n - 1 - Math.floor(rng() * Math.min(3, n))],
+      ordered[Math.floor(n * 0.33 + (rng() - 0.5) * 2)],
+      ordered[Math.floor(n * 0.66 + (rng() - 0.5) * 2)],
+    ];
+    // Deduplicate
+    const chosen = [];
+    for (const c of candidates) {
+      if (c && !chosen.includes(c)) chosen.push(c);
+    }
+    for (const r of regions) {
+      if (chosen.length >= 4) break;
+      if (!chosen.includes(r)) chosen.push(r);
+    }
+    // Rotate which faction gets which corner based on rng
+    const roles = ['player', 'red', 'green', 'purple'];
+    for (let i = roles.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [roles[i], roles[j]] = [roles[j], roles[i]];
+    }
+    chosen.slice(0, 4).forEach((reg, idx) => {
+      reg.owner = roles[idx];
+      reg.troops = roles[idx] === 'player' ? playerTroops : aiTroops;
+    });
+  }
+
+  function buildRandomMap(level = 3, rng = Math.random) {
+    const isLarge = level % 3 === 0 || level >= 7;
+    const W = isLarge ? 1160 : 1000;
+    const H = isLarge ? 780 : 700;
+    const cols = isLarge ? 6 : 5;
+    const rows = isLarge ? 5 : 4;
+    const padX = 105;
+    const padY = 90;
     const cellW = (W - padX * 2) / cols;
     const cellH = (H - padY * 2) / rows;
 
     const sites = [];
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        // Skip two corners for an organic continent shape (18 regions)
         if ((r === 0 && c === 0) || (r === rows - 1 && c === cols - 1)) continue;
-        const sx = padX + (c + 0.25 + Math.random() * 0.5) * cellW;
-        const sy = padY + (r + 0.25 + Math.random() * 0.5) * cellH;
+        const sx = padX + (c + 0.25 + rng() * 0.5) * cellW;
+        const sy = padY + (r + 0.25 + rng() * 0.5) * cellH;
         sites.push([sx, sy]);
       }
     }
@@ -219,47 +267,49 @@
       return { poly, site: s };
     });
 
-    // Pick 4 well-separated starting positions for factions
-    const sortedByX = cells
-      .map((cell, idx) => ({ idx, x: cell.site[0], y: cell.site[1] }))
-      .sort((a, b) => a.x - b.x);
-
-    const playerIdx = sortedByX[1].idx;
-    const redIdx = sortedByX[sortedByX.length - 2].idx;
-    const sortedByY = cells
-      .map((cell, idx) => ({ idx, x: cell.site[0], y: cell.site[1] }))
-      .filter((item) => item.idx !== playerIdx && item.idx !== redIdx)
-      .sort((a, b) => a.y - b.y);
-
-    const greenIdx = sortedByY[0].idx;
-    const purpleIdx = sortedByY[sortedByY.length - 1].idx;
-
     const regions = cells.map((cell, idx) => {
-      let owner = 'neutral';
-      let troops = 16 + Math.floor(Math.random() * 14);
-      if (idx === playerIdx) {
-        owner = 'player';
-        troops = 54;
-      } else if (idx === redIdx) {
-        owner = 'red';
-        troops = 36;
-      } else if (idx === greenIdx) {
-        owner = 'green';
-        troops = 34;
-      } else if (idx === purpleIdx) {
-        owner = 'purple';
-        troops = 34;
-      }
+      const troops = 16 + Math.floor(rng() * 14);
       const archetype = idx % 7 === 3 ? 'factory' : idx % 9 === 5 ? 'fort' : 'standard';
-      return makeRegion(`rand_${idx}`, `State ${idx + 1}`, cell.poly, owner, troops, archetype);
+      return makeRegion(`rand_${idx}`, `State ${idx + 1}`, cell.poly, 'neutral', troops, archetype);
     });
 
-    return { id: 'random', name: 'Random World', width: W, height: H, backdrop: [], regions, obstacles: [] };
+    assignFactions(regions, rng, 56, 36);
+
+    const obstacles = isLarge
+      ? [{ x: W * 0.5 + (rng() - 0.5) * 120, y: H * 0.5 + (rng() - 0.5) * 90, r: 24, label: 'Peak' }]
+      : [];
+
+    return {
+      id: isLarge ? 'world_large' : 'random',
+      name: isLarge ? 'Grand World' : 'World',
+      width: W,
+      height: H,
+      backdrop: [],
+      regions,
+      obstacles,
+    };
   }
+
+  StateIO.getMapForLevel = function (level = 1) {
+    const lvl = Math.max(1, level);
+    const rng = mulberry32(lvl * 2654435761);
+    const mod = (lvl - 1) % 4;
+    if (mod === 0) {
+      const map = buildEuropeMap();
+      if (lvl > 1) assignFactions(map.regions, rng, 58, 36);
+      return map;
+    }
+    if (mod === 1) {
+      const map = buildUSAMap();
+      if (lvl > 2) assignFactions(map.regions, rng, 54, 36);
+      return map;
+    }
+    return buildRandomMap(lvl, rng);
+  };
 
   StateIO.getMap = function (mapId) {
     if (mapId === 'usa') return buildUSAMap();
-    if (mapId === 'random') return buildRandomMap();
+    if (mapId === 'random') return buildRandomMap(3, Math.random);
     return buildEuropeMap();
   };
 })(window);

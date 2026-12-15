@@ -2,14 +2,13 @@
   const StateIO = (global.StateIO = global.StateIO || {});
 
   class GameEngine {
-    constructor(mapId = 'europe', level = 1, upgrades = { startUnits: 0, regenSpeed: 0 }) {
-      this.mapId = mapId;
+    constructor(level = 1, upgrades = { startUnits: 0, regenSpeed: 0 }) {
       this.level = level;
       this.upgrades = upgrades;
       this.speedMultiplier = 1;
       this.deployRatio = 1.0;
       this.onResult = null;
-      this.reset(mapId, level, upgrades);
+      this.reset(level, upgrades);
     }
 
     getLevelConfig() {
@@ -23,11 +22,11 @@
       };
     }
 
-    reset(mapId = this.mapId, level = this.level, upgrades = this.upgrades) {
-      this.mapId = mapId;
+    reset(level = this.level, upgrades = this.upgrades) {
       this.level = level || 1;
       this.upgrades = upgrades || { startUnits: 0, regenSpeed: 0 };
-      this.map = StateIO.getMap(mapId);
+      this.map = StateIO.getMapForLevel(this.level);
+      this.mapId = this.map.id;
       this.regions = this.map.regions;
       this.regionById = new Map(this.regions.map((r) => [r.id, r]));
       this.streams = [];
