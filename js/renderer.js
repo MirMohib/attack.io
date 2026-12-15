@@ -2,12 +2,19 @@
   const StateIO = (global.StateIO = global.StateIO || {});
 
   StateIO.PLAYER_COLORS = {
-    blue: { fill: '#60a5fa', fillLight: '#93c5fd', badge: '#1d4ed8', arrow: 'rgba(59, 130, 246, 0.72)' },
-    teal: { fill: '#2dd4bf', fillLight: '#5eead4', badge: '#0f766e', arrow: 'rgba(20, 184, 166, 0.72)' },
-    indigo: { fill: '#818cf8', fillLight: '#a5b4fc', badge: '#3730a3', arrow: 'rgba(99, 102, 241, 0.72)' },
-    sky: { fill: '#38bdf8', fillLight: '#7dd3fc', badge: '#0369a1', arrow: 'rgba(14, 165, 233, 0.72)' },
-    rose: { fill: '#fb7185', fillLight: '#fda4af', badge: '#be123c', arrow: 'rgba(244, 63, 94, 0.72)' },
-    emerald: { fill: '#34d399', fillLight: '#6ee7b7', badge: '#047857', arrow: 'rgba(16, 185, 129, 0.72)' },
+    blue: { fill: '#60a5fa', fillTop: '#83bbfc', side: '#2b6cb0', fillLight: '#93c5fd', badge: '#1d4ed8', arrow: 'rgba(59, 130, 246, 0.78)' },
+    teal: { fill: '#2dd4bf', fillTop: '#5eead4', side: '#0f766e', fillLight: '#99f6e4', badge: '#0f766e', arrow: 'rgba(20, 184, 166, 0.78)' },
+    indigo: { fill: '#818cf8', fillTop: '#a5b4fc', side: '#3730a3', fillLight: '#c7d2fe', badge: '#3730a3', arrow: 'rgba(99, 102, 241, 0.78)' },
+    sky: { fill: '#38bdf8', fillTop: '#7dd3fc', side: '#0369a1', fillLight: '#bae6fd', badge: '#0369a1', arrow: 'rgba(14, 165, 233, 0.78)' },
+    rose: { fill: '#fb7185', fillTop: '#fda4af', side: '#be123c', fillLight: '#fecdd3', badge: '#be123c', arrow: 'rgba(244, 63, 94, 0.78)' },
+    emerald: { fill: '#34d399', fillTop: '#6ee7b7', side: '#047857', fillLight: '#a7f3d0', badge: '#047857', arrow: 'rgba(16, 185, 129, 0.78)' },
+  };
+
+  const FACTION_3D = {
+    neutral: { fillTop: '#9ca1aa', side: '#5f646d' },
+    red: { fillTop: '#f57e6b', side: '#b53927' },
+    green: { fillTop: '#6ee79a', side: '#1f8a48' },
+    purple: { fillTop: '#bc7bfa', side: '#6b21a8' },
   };
 
   class GameRenderer {
@@ -57,7 +64,9 @@
       if (ownerId === 'player') {
         return StateIO.PLAYER_COLORS[this.custom.color] || StateIO.PLAYER_COLORS.blue;
       }
-      return StateIO.FACTIONS[ownerId] || StateIO.FACTIONS.neutral;
+      const base = StateIO.FACTIONS[ownerId] || StateIO.FACTIONS.neutral;
+      const extra = FACTION_3D[ownerId] || FACTION_3D.neutral;
+      return { ...base, ...extra };
     }
 
     render(engine, interaction) {
@@ -71,8 +80,11 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cw, ch);
 
-      // Ocean background
-      ctx.fillStyle = '#cbced3';
+      // Ocean background with subtle radial depth
+      const bgGrad = ctx.createRadialGradient(cw * 0.5, ch * 0.42, 40, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.75);
+      bgGrad.addColorStop(0, '#d7dbe1');
+      bgGrad.addColorStop(1, '#bcc2cb');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, cw, ch);
 
       // Map space transform
@@ -85,38 +97,61 @@
         this.dpr * this.offsetY
       );
 
-      // 1. Muted backdrop continents (Western conquered tint + Eastern neutral tint)
+      // 1. Muted 3D backdrop continents
       if (map.backdrop && map.backdrop.length) {
         map.backdrop.forEach((poly, idx) => {
           const isWest = idx < map.backdrop.length - 1;
+          this.tracePolygonOffset(ctx, poly, 0, 7);
+          ctx.fillStyle = isWest ? '#9aaec2' : '#a4a9b3';
+          ctx.fill();
+
           this.tracePolygon(ctx, poly);
           ctx.fillStyle = isWest ? '#b8c8d8' : '#c0c4cc';
           ctx.fill();
-          ctx.strokeStyle = '#cbced3';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.lineWidth = 1.6;
           ctx.stroke();
         });
       }
 
-      // 2. Soft shadow under active landmass
+      // 2. Ground drop shadow under extruded landmass
       ctx.save();
-      ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetY = 5;
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 14;
       for (const r of engine.regions) {
-        this.tracePolygon(ctx, r.polygon);
-        ctx.fillStyle = '#9ca3af';
+        this.tracePolygonOffset(ctx, r.polygon, 0, 10);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
         ctx.fill();
       }
       ctx.restore();
 
-      // 3. Territory fills and crisp white borders
-      for (const r of engine.regions) {
+      // 3. 3D Extruded territory blocks (sorted top-to-bottom for clean overlap)
+      const depth = 11;
+      const sortedRegions = engine.regions.slice().sort((a, b) => a.center[1] - b.center[1]);
+      for (const r of sortedRegions) {
         const faction = this.getFactionColors(r.owner);
         const isSelected = interaction && interaction.selectedIds.includes(r.id);
 
+        // Extruded 3D side wall (stepped layers for solid 3D thickness)
+        for (let d = depth; d >= 2; d -= 3) {
+          this.tracePolygonOffset(ctx, r.polygon, 0, d);
+          ctx.fillStyle = faction.side;
+          ctx.fill();
+        }
+
+        // Lit 3D top face with vertical bevel gradient
         this.tracePolygon(ctx, r.polygon);
-        ctx.fillStyle = isSelected ? faction.fillLight : faction.fill;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (const pt of r.polygon) {
+          if (pt[1] < minY) minY = pt[1];
+          if (pt[1] > maxY) maxY = pt[1];
+        }
+        const faceGrad = ctx.createLinearGradient(0, minY, 0, maxY);
+        faceGrad.addColorStop(0, isSelected ? faction.fillLight : faction.fillTop);
+        faceGrad.addColorStop(1, faction.fill);
+        ctx.fillStyle = faceGrad;
         ctx.fill();
 
         if (r.capturePulse > 0) {
@@ -125,8 +160,8 @@
         }
 
         ctx.lineJoin = 'round';
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
         ctx.stroke();
       }
 
@@ -177,21 +212,32 @@
         }
       }
 
-      // 5. Marching unit streams (with custom fighter shape for player)
+      // 5. Marching 3D unit streams (with shadow + specular highlight)
       for (const u of engine.units) {
         const faction = this.getFactionColors(u.owner);
+        // Unit ground shadow
+        ctx.beginPath();
+        ctx.arc(u.x, u.y + 3, 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.fill();
+
         if (u.owner === 'player' && this.custom.fighter === 'chevron') {
           this.drawChevronUnit(ctx, u.x, u.y, Math.atan2(u.ny, u.nx), faction.badge);
         } else if (u.owner === 'player' && this.custom.fighter === 'diamond') {
           this.drawDiamondUnit(ctx, u.x, u.y, faction.fill, faction.badge);
         } else {
           ctx.beginPath();
-          ctx.arc(u.x, u.y, 4.1, 0, Math.PI * 2);
-          ctx.fillStyle = faction.fill;
+          ctx.arc(u.x, u.y, 4.3, 0, Math.PI * 2);
+          ctx.fillStyle = faction.fillTop || faction.fill;
           ctx.fill();
           ctx.lineWidth = 1.4;
           ctx.strokeStyle = faction.badge;
           ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(u.x - 1.2, u.y - 1.2, 1.3, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+          ctx.fill();
         }
       }
 
@@ -215,10 +261,14 @@
     }
 
     tracePolygon(ctx, poly) {
+      this.tracePolygonOffset(ctx, poly, 0, 0);
+    }
+
+    tracePolygonOffset(ctx, poly, ox, oy) {
       ctx.beginPath();
-      ctx.moveTo(poly[0][0], poly[0][1]);
+      ctx.moveTo(poly[0][0] + ox, poly[0][1] + oy);
       for (let i = 1; i < poly.length; i++) {
-        ctx.lineTo(poly[i][0], poly[i][1]);
+        ctx.lineTo(poly[i][0] + ox, poly[i][1] + oy);
       }
       ctx.closePath();
     }
@@ -300,10 +350,16 @@
         ctx.stroke();
       }
 
-      // Draw hub shape
+      // 3D Hub pedestal shadow
       if (region.owner === 'player') {
+        this.drawBuildingShape(ctx, cx, cy + 3.5, radius, this.custom.building, 'rgba(15, 23, 42, 0.26)');
         this.drawBuildingShape(ctx, cx, cy, radius, this.custom.building, faction.badge);
       } else {
+        ctx.beginPath();
+        ctx.arc(cx, cy + 3.5, radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.fill();
+
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.fillStyle = faction.badge;

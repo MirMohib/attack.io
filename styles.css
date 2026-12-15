@@ -272,19 +272,25 @@ body {
   height: 142px;
   padding: 10px 8px 8px;
   border: 2px solid #374151;
-  border-radius: 12px;
+  border-radius: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
   color: #111827;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12);
-  transition: transform 0.12s ease, opacity 0.15s ease;
+  box-shadow: 0 6px 0 #1f2937, 0 10px 18px rgba(0, 0, 0, 0.16);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
 }
 
 .upg-card:hover:not(:disabled) {
   transform: translateY(-2px);
+  box-shadow: 0 8px 0 #1f2937, 0 14px 22px rgba(0, 0, 0, 0.2);
+}
+
+.upg-card:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #1f2937, 0 6px 10px rgba(0, 0, 0, 0.14);
 }
 
 .upg-card:disabled {
@@ -501,14 +507,21 @@ body {
   height: 38px;
   border: none;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.92);
   color: var(--text-dark);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.18), 0 6px 12px rgba(0, 0, 0, 0.1);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
 .icon-btn:hover {
   background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.icon-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.18);
 }
 
 .pill-btn {
