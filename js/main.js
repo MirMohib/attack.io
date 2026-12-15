@@ -38,6 +38,10 @@
   const btnSound = document.getElementById('btn-sound');
   const iconSoundOn = document.getElementById('icon-sound-on');
   const iconSoundOff = document.getElementById('icon-sound-off');
+  const btnTheatre = document.getElementById('btn-theatre');
+  const btnFullscreen = document.getElementById('btn-fullscreen');
+  const playableShell = document.getElementById('playable-shell');
+  const ytHighScore = document.getElementById('yt-high-score');
 
   const resultDialog = document.getElementById('result-dialog');
   const resultBadge = document.getElementById('result-badge');
@@ -145,6 +149,7 @@
 
   function refreshHomeUI() {
     homeLevelLabel.textContent = `LEVEL ${level}`;
+    ytHighScore.textContent = String(level);
     homeCoins.textContent = String(coins);
     shopCoins.textContent = String(coins);
 
@@ -432,6 +437,22 @@
     btnSound.setAttribute('aria-pressed', String(on));
     iconSoundOn.classList.toggle('hidden', !on);
     iconSoundOff.classList.toggle('hidden', on);
+  });
+
+  btnTheatre.addEventListener('click', () => {
+    const isTheatre = playableShell.classList.toggle('theatre');
+    btnTheatre.setAttribute('aria-pressed', String(isTheatre));
+    if (activeView === 'game') renderer.resize();
+    else if (activeView === 'home') refreshHomeUI();
+    else if (activeView === 'shop') renderShop();
+  });
+
+  btnFullscreen.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
   });
 
   // Result Dialog
