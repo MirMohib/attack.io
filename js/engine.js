@@ -101,7 +101,6 @@
       const sendCount = ratio >= 1
         ? Math.max(1, from.troops - 1)
         : Math.max(1, Math.floor(from.troops * ratio));
-      from.troops -= sendCount;
 
       const waypoints = this.computeWaypoints(from.center, to.center);
       const firstTarget = waypoints[0];
@@ -111,6 +110,7 @@
       const nx = dx / dist;
       const ny = dy / dist;
 
+      // Gradual stream: troops are deducted as each batch leaves the region
       this.streams.push({
         owner: from.owner,
         fromId: from.id,
@@ -124,7 +124,6 @@
         remaining: sendCount,
         emitTimer: 0,
       });
-      from.combatPauseTimer = 0.65;
       from.justDispatchedTimer = 2.2;
 
       if (from.owner === 'player') {
@@ -165,14 +164,23 @@
         }
       }
 
-      // 2. Emit marching soldier dots from active streams
+      // 2. Emit marching soldier dots from active streams (gradual drain)
       for (let i = this.streams.length - 1; i >= 0; i--) {
         const s = this.streams[i];
         const srcRegion = this.regionById.get(s.fromId);
-        if (srcRegion) srcRegion.combatPauseTimer = Math.max(srcRegion.combatPauseTimer, 0.35);
+        if (!srcRegion || srcRegion.owner !== s.owner) {
+          this.streams.splice(i, 1);
+          continue;
+        }
         s.emitTimer -= dt;
         while (s.remaining > 0 && s.emitTimer <= 0) {
-          const batch = Math.min(3, s.remaining);
+          const available = Math.max(0, srcRegion.troops - 1);
+          if (available <= 0) {
+            s.remaining = 0;
+            break;
+          }
+          const batch = Math.min(3, s.remaining, available);
+          srcRegion.troops -= batch;
           for (let b = 0; b < batch; b++) {
             const laneOffset = (b - (batch - 1) / 2) * 8;
             const sx = s.fromCenter[0] + s.perpX * laneOffset;
