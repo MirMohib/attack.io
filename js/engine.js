@@ -38,6 +38,7 @@
         r._growth = 0;
         r._armorBuffer = 0;
         r.combatPauseTimer = 0;
+        r.justDispatchedTimer = 0;
         if (r.owner === 'player') {
           r.troops += (this.upgrades.startUnits || 0) * 5;
         }
@@ -124,6 +125,7 @@
         emitTimer: 0,
       });
       from.combatPauseTimer = 0.65;
+      from.justDispatchedTimer = 2.2;
 
       if (from.owner === 'player') {
         StateIO.audio.playLaunch();
@@ -141,6 +143,9 @@
       for (const r of this.regions) {
         if (r.capturePulse > 0) {
           r.capturePulse = Math.max(0, r.capturePulse - dt * 2.2);
+        }
+        if (r.justDispatchedTimer > 0) {
+          r.justDispatchedTimer = Math.max(0, r.justDispatchedTimer - dt);
         }
         if (r.combatPauseTimer > 0) {
           r.combatPauseTimer = Math.max(0, r.combatPauseTimer - dt);
@@ -321,17 +326,15 @@
       for (const faction of factions) {
         if (Math.random() < cfg.passChance) continue;
 
-        const owned = this.regions.filter((r) => r.owner === faction && r.troops >= 12);
+        const owned = this.regions.filter((r) => r.owner === faction && r.troops >= 16);
         if (owned.length === 0) continue;
 
-        // Sort owned by troops descending
+        // Pick from top 2 strongest owned regions for natural variety
         owned.sort((a, b) => b.troops - a.troops);
-        const attacker = owned[0];
+        const attacker = owned.length > 1 && Math.random() < 0.35 ? owned[1] : owned[0];
         const sendable = Math.floor(attacker.troops * 0.5);
 
-        let bestTarget = null;
-        let bestScore = -Infinity;
-
+        const scored = [];
         for (const candidate of this.regions) {
           if (candidate.id === attacker.id) continue;
           const dist = Math.hypot(
@@ -340,28 +343,33 @@
           );
 
           if (candidate.owner !== faction) {
-            // Attack evaluation: prefer close, weak targets we can capture
-            const margin = sendable - candidate.troops;
-            if (margin < -4 && this.difficulty !== 'hard') continue;
-            if (margin < -8) continue;
-            const ownerBonus = candidate.owner === 'neutral' ? 15 : 22;
-            const score = margin * 2.2 + ownerBonus - dist * 0.08;
-            if (score > bestScore) {
-              bestScore = score;
-              bestTarget = candidate;
-            }
-          } else if (candidate.troops < 14 && attacker.troops > 45) {
-            // Reinforce weak friendly frontline
-            const score = (attacker.troops - candidate.troops) * 0.4 - dist * 0.05;
-            if (score > bestScore) {
-              bestScore = score;
-              bestTarget = candidate;
-            }
+            // Avoid sniping regions that just dispatched troops
+            if (candidate.justDispatchedTimer > 0) continue;
+            // Prefer nearby targets rather than sniping across the map
+            if (dist > 340 && owned.length < 4) continue;
+
+            const effectiveDef = candidate.archetype === 'fort'
+              ? candidate.troops * 1.4
+              : candidate.troops;
+            const margin = sendable - effectiveDef;
+            if (margin < -2) continue;
+
+            const ownerBonus = candidate.owner === 'neutral' ? 20 : 12;
+            const score = margin * 1.6 + ownerBonus - dist * 0.16 + Math.random() * 8;
+            scored.push({ target: candidate, score });
+          } else if (candidate.troops < 18 && attacker.troops > 40) {
+            // Reinforce threatened or weak friendly border
+            const urgency = candidate.combatPauseTimer > 0 ? 18 : 6;
+            const score = urgency + (attacker.troops - candidate.troops) * 0.35 - dist * 0.1;
+            scored.push({ target: candidate, score });
           }
         }
 
-        if (bestTarget && bestScore > -10) {
-          this.dispatchTroops(attacker.id, bestTarget.id);
+        if (scored.length === 0) continue;
+        scored.sort((a, b) => b.score - a.score);
+        const pick = scored.length > 1 && Math.random() < 0.25 ? scored[1] : scored[0];
+        if (pick.score > -5) {
+          this.dispatchTroops(attacker.id, pick.target.id);
         }
       }
     }

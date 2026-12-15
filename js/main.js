@@ -133,6 +133,7 @@
     active: false,
     selectedIds: [],
     hoverId: null,
+    lastEnteredId: null,
     pointerPos: null,
   };
 
@@ -288,6 +289,7 @@
     interaction.active = false;
     interaction.selectedIds = [];
     interaction.hoverId = null;
+    interaction.lastEnteredId = null;
     interaction.pointerPos = null;
     canvas.classList.remove('dragging');
     engine.reset(selectedMap, getDifficultyForLevel(level), upgrades);
@@ -387,6 +389,7 @@
     interaction.active = true;
     interaction.selectedIds = [region.id];
     interaction.hoverId = region.id;
+    interaction.lastEnteredId = region.id;
     interaction.pointerPos = [mx, my];
     canvas.classList.add('dragging');
   });
@@ -396,10 +399,23 @@
     const [mx, my] = renderer.screenToMap(e.clientX, e.clientY);
     interaction.pointerPos = [mx, my];
     const region = engine.getRegionAt(mx, my);
-    interaction.hoverId = region ? region.id : null;
+    const enteredId = region ? region.id : null;
+    interaction.hoverId = enteredId;
 
-    if (region && region.owner === 'player' && !interaction.selectedIds.includes(region.id)) {
-      interaction.selectedIds.push(region.id);
+    if (enteredId !== interaction.lastEnteredId) {
+      interaction.lastEnteredId = enteredId;
+      if (region && region.owner === 'player') {
+        const idx = interaction.selectedIds.indexOf(region.id);
+        if (idx === -1) {
+          interaction.selectedIds.push(region.id);
+        } else if (idx < interaction.selectedIds.length - 1) {
+          // Backtracked to an earlier region: ungroup later regions
+          interaction.selectedIds.length = idx + 1;
+        } else if (interaction.selectedIds.length > 1) {
+          // Re-entered the last-added region from outside: ungroup it
+          interaction.selectedIds.pop();
+        }
+      }
     }
   });
 
@@ -416,6 +432,7 @@
     interaction.active = false;
     interaction.selectedIds = [];
     interaction.hoverId = null;
+    interaction.lastEnteredId = null;
     interaction.pointerPos = null;
     canvas.classList.remove('dragging');
   }
@@ -424,7 +441,10 @@
   canvas.addEventListener('pointercancel', finishDrag);
 
   // Battle HUD Controls
-  btnBackHome.addEventListener('click', () => showWindow('home'));
+  btnBackHome.addEventListener('click', () => {
+    finishDrag();
+    showWindow('home');
+  });
   btnRestart.addEventListener('click', startBattle);
 
   btnSound.addEventListener('click', () => {

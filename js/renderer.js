@@ -130,8 +130,28 @@
         ctx.stroke();
       }
 
-      // 4. Drag-to-attack aiming arrow + target pulse ring
+      // 4. Drag-to-attack group chain + aiming arrow + target pulse ring
       if (interaction && interaction.selectedIds.length > 0 && interaction.pointerPos) {
+        const pCol = this.getFactionColors('player').arrow || 'rgba(59, 130, 246, 0.72)';
+
+        // Draw group chain linking multiple selected friendly territories
+        if (interaction.selectedIds.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([7, 6]);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          interaction.selectedIds.forEach((id, idx) => {
+            const reg = engine.regionById.get(id);
+            if (!reg) return;
+            if (idx === 0) ctx.moveTo(reg.center[0], reg.center[1]);
+            else ctx.lineTo(reg.center[0], reg.center[1]);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
         const targetRegion = interaction.hoverId
           ? engine.regionById.get(interaction.hoverId)
           : null;
@@ -147,7 +167,6 @@
           ctx.fill();
         }
 
-        const pCol = this.getFactionColors('player').arrow || 'rgba(59, 130, 246, 0.72)';
         for (const srcId of interaction.selectedIds) {
           const src = engine.regionById.get(srcId);
           if (!src || src.id === interaction.hoverId) continue;
