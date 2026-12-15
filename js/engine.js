@@ -1,26 +1,31 @@
 (function (global) {
   const StateIO = (global.StateIO = global.StateIO || {});
 
-  const DIFFICULTY = {
-    easy: { aiInterval: 3.1, growthRate: 1.85, aiGrowthRate: 1.25, passChance: 0.35 },
-    normal: { aiInterval: 2.3, growthRate: 1.85, aiGrowthRate: 1.45, passChance: 0.2 },
-    hard: { aiInterval: 1.65, growthRate: 1.85, aiGrowthRate: 1.65, passChance: 0.08 },
-  };
-
   class GameEngine {
-    constructor(mapId = 'europe', difficulty = 'normal', upgrades = { startUnits: 0, regenSpeed: 0 }) {
+    constructor(mapId = 'europe', level = 1, upgrades = { startUnits: 0, regenSpeed: 0 }) {
       this.mapId = mapId;
-      this.difficulty = difficulty;
+      this.level = level;
       this.upgrades = upgrades;
       this.speedMultiplier = 1;
       this.deployRatio = 1.0;
       this.onResult = null;
-      this.reset(mapId, difficulty, upgrades);
+      this.reset(mapId, level, upgrades);
     }
 
-    reset(mapId = this.mapId, difficulty = this.difficulty, upgrades = this.upgrades) {
+    getLevelConfig() {
+      const lvl = Math.max(1, this.level || 1);
+      return {
+        aiInterval: Math.max(1.35, 3.0 - (lvl - 1) * 0.14),
+        growthRate: 1.85,
+        aiGrowthRate: 1.2 + Math.min(0.85, (lvl - 1) * 0.075),
+        passChance: Math.max(0.05, 0.32 - (lvl - 1) * 0.025),
+        aiStartBonus: Math.min(36, (lvl - 1) * 3),
+      };
+    }
+
+    reset(mapId = this.mapId, level = this.level, upgrades = this.upgrades) {
       this.mapId = mapId;
-      this.difficulty = difficulty;
+      this.level = level || 1;
       this.upgrades = upgrades || { startUnits: 0, regenSpeed: 0 };
       this.map = StateIO.getMap(mapId);
       this.regions = this.map.regions;
@@ -33,7 +38,7 @@
       this.status = 'playing'; // 'playing' | 'victory' | 'defeat'
       this.onHudUpdate = null;
 
-      // Apply Starting Units upgrade to player's base region(s)
+      const cfg = this.getLevelConfig();
       for (const r of this.regions) {
         r._growth = 0;
         r._armorBuffer = 0;
@@ -41,6 +46,8 @@
         r.justDispatchedTimer = 0;
         if (r.owner === 'player') {
           r.troops += (this.upgrades.startUnits || 0) * 5;
+        } else if (r.owner !== 'neutral') {
+          r.troops += cfg.aiStartBonus;
         }
       }
     }
@@ -135,7 +142,7 @@
     update(rawDt) {
       if (this.status !== 'playing') return;
       const dt = Math.min(rawDt, 0.05) * this.speedMultiplier;
-      const cfg = DIFFICULTY[this.difficulty] || DIFFICULTY.normal;
+      const cfg = this.getLevelConfig();
 
       // 1. Passive troop generation for non-neutral regions (pauses during combat/dispatch)
       const playerRegenMult = 1 + (this.upgrades.regenSpeed || 0) * 0.12;
@@ -330,17 +337,23 @@
     }
 
     runAI(cfg) {
-      const factions = ['red', 'green', 'purple'];
-      for (const faction of factions) {
+      // Human-like faction personalities:
+      // red = Aggressive Rusher, green = Defensive Builder, purple = Opportunist Tactician
+      const personalities = {
+        red: { minTroops: 14, ratio: 0.65, neutralBias: 14, enemyBias: 18, archBias: 6, reinforceUrgency: 8 },
+        green: { minTroops: 26, ratio: 0.5, neutralBias: 20, enemyBias: 10, archBias: 22, reinforceUrgency: 24 },
+        purple: { minTroops: 18, ratio: 0.55, neutralBias: 18, enemyBias: 16, archBias: 14, reinforceUrgency: 14 },
+      };
+
+      for (const [faction, p] of Object.entries(personalities)) {
         if (Math.random() < cfg.passChance) continue;
 
-        const owned = this.regions.filter((r) => r.owner === faction && r.troops >= 16);
+        const owned = this.regions.filter((r) => r.owner === faction && r.troops >= p.minTroops);
         if (owned.length === 0) continue;
 
-        // Pick from top 2 strongest owned regions for natural variety
         owned.sort((a, b) => b.troops - a.troops);
         const attacker = owned.length > 1 && Math.random() < 0.35 ? owned[1] : owned[0];
-        const sendable = Math.floor(attacker.troops * 0.5);
+        const sendable = Math.floor(attacker.troops * p.ratio);
 
         const scored = [];
         for (const candidate of this.regions) {
@@ -351,10 +364,8 @@
           );
 
           if (candidate.owner !== faction) {
-            // Avoid sniping regions that just dispatched troops
             if (candidate.justDispatchedTimer > 0) continue;
-            // Prefer nearby targets rather than sniping across the map
-            if (dist > 340 && owned.length < 4) continue;
+            if (dist > 360 && owned.length < 4) continue;
 
             const effectiveDef = candidate.archetype === 'fort'
               ? candidate.troops * 1.4
@@ -362,12 +373,14 @@
             const margin = sendable - effectiveDef;
             if (margin < -2) continue;
 
-            const ownerBonus = candidate.owner === 'neutral' ? 20 : 12;
-            const score = margin * 1.6 + ownerBonus - dist * 0.16 + Math.random() * 8;
+            const typeBonus = candidate.owner === 'neutral' ? p.neutralBias : p.enemyBias;
+            const archBonus = candidate.archetype !== 'standard' ? p.archBias : 0;
+            // Opportunist prefers targets already weakened in combat
+            const combatBonus = faction === 'purple' && candidate.combatPauseTimer > 0 ? 14 : 0;
+            const score = margin * 1.5 + typeBonus + archBonus + combatBonus - dist * 0.15 + Math.random() * 8;
             scored.push({ target: candidate, score });
-          } else if (candidate.troops < 18 && attacker.troops > 40) {
-            // Reinforce threatened or weak friendly border
-            const urgency = candidate.combatPauseTimer > 0 ? 18 : 6;
+          } else if (candidate.troops < 20 && attacker.troops > 38) {
+            const urgency = candidate.combatPauseTimer > 0 ? p.reinforceUrgency : 6;
             const score = urgency + (attacker.troops - candidate.troops) * 0.35 - dist * 0.1;
             scored.push({ target: candidate, score });
           }
@@ -377,7 +390,18 @@
         scored.sort((a, b) => b.score - a.score);
         const pick = scored.length > 1 && Math.random() < 0.25 ? scored[1] : scored[0];
         if (pick.score > -5) {
-          this.dispatchTroops(attacker.id, pick.target.id);
+          this.dispatchTroops(attacker.id, pick.target.id, p.ratio);
+          // Opportunist coordinates a 2nd nearby base when attacking a strong enemy
+          if (
+            faction === 'purple' &&
+            owned.length >= 2 &&
+            pick.target.owner !== faction &&
+            pick.target.troops > 28 &&
+            owned[1].id !== attacker.id &&
+            owned[1].troops >= 22
+          ) {
+            this.dispatchTroops(owned[1].id, pick.target.id, 0.5);
+          }
         }
       }
     }

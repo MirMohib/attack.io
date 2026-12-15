@@ -117,13 +117,7 @@
   let activeView = 'home';
   let activeShopTab = 'building';
 
-  function getDifficultyForLevel(lvl) {
-    if (lvl <= 4) return 'easy';
-    if (lvl <= 10) return 'normal';
-    return 'hard';
-  }
-
-  const engine = new StateIO.GameEngine(selectedMap, getDifficultyForLevel(level), upgrades);
+  const engine = new StateIO.GameEngine(selectedMap, level, upgrades);
   const renderer = new StateIO.GameRenderer(canvas);
   const previewRenderer = new StateIO.GameRenderer(previewCanvas);
   renderer.setCustom(custom);
@@ -189,7 +183,7 @@
     cardUpgOffline.disabled = coins < c3;
 
     if (activeView === 'home') {
-      engine.reset(selectedMap, getDifficultyForLevel(level), upgrades);
+      engine.reset(selectedMap, level, upgrades);
       previewRenderer.setCustom(custom);
       previewRenderer.resize();
       previewRenderer.render(engine, null);
@@ -292,7 +286,7 @@
     interaction.lastEnteredId = null;
     interaction.pointerPos = null;
     canvas.classList.remove('dragging');
-    engine.reset(selectedMap, getDifficultyForLevel(level), upgrades);
+    engine.reset(selectedMap, level, upgrades);
     updateHud();
     showWindow('game');
   }
